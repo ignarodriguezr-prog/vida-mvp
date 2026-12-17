@@ -6,7 +6,7 @@ Herramientas: **Vitest 5** + **Testing Library** sobre **jsdom**. Comando: `npm 
 
 | Fecha | Archivos | Pruebas | Aprobadas | Fallidas |
 | --- | :---: | :---: | :---: | :---: |
-| 17/12/2026 | 7 | 52 | 52 | 0 |
+| 17/12/2026 | 7 | 53 | 53 | 0 |
 
 Tipos de prueba:
 
@@ -50,6 +50,7 @@ Tipos de prueba:
 | ✅ | el visitante no ve Reportar: avisa por teléfono y ve su estadía |
 | ✅ | cada perfil muestra sus acciones y las que no tiene, con motivo |
 | ✅ | el formulario del visitante pide correo y estadía, sin condiciones del hogar |
+| ✅ | HU-07 no está en el MVP: se explica por qué no es viable y no hay botones Bluetooth |
 
 ### HU-02 · Alerta crítica con sirena y vibración
 `src/domain/emergency.test.ts`
@@ -106,19 +107,6 @@ Tipos de prueba:
 | ✅ | CA3: guarda la comuna y las condiciones del hogar › el visitante guarda la fecha de término de su estadía |
 | ✅ | CA3: guarda la comuna y las condiciones del hogar › todo perfil nuevo debe hacer el tutorial obligatorio |
 
-### Perfiles residente y visitante (matriz de permisos)
-`src/domain/roles.test.ts`
-
-| Resultado | Prueba |
-| :---: | --- |
-| ✅ | ambos perfiles reciben la alerta, siguen la ruta y usan la guía |
-| ✅ | solo el residente reporta humo (HU-04) y registra su hogar (HU-01) |
-| ✅ | solo el visitante ve la información de su estadía |
-| ✅ | cada acción restringida explica el motivo al otro perfil |
-| ✅ | cada acción está trazada a una historia de usuario |
-| ✅ | las acciones del Sprint 1 solo usan HU-01 a HU-06 |
-| ✅ | los perfiles no tienen exactamente las mismas acciones |
-
 ### HU-05 · Guía y preparación
 `src/data/content.test.ts`
 
@@ -134,6 +122,19 @@ Tipos de prueba:
 | :---: | --- |
 | ✅ | CA1: todos los textos existen en español y en inglés |
 | ✅ | CA3: el selector de zona ofrece las 6 comunas con identificador único |
+
+### Perfiles residente y visitante (matriz de permisos)
+`src/domain/roles.test.ts`
+
+| Resultado | Prueba |
+| :---: | --- |
+| ✅ | ambos perfiles reciben la alerta, siguen la ruta y usan la guía |
+| ✅ | solo el residente reporta humo (HU-04) y registra su hogar (HU-01) |
+| ✅ | solo el visitante ve la información de su estadía |
+| ✅ | cada acción restringida explica el motivo al otro perfil |
+| ✅ | cada acción está trazada a una historia de usuario |
+| ✅ | las acciones del Sprint 1 solo usan HU-01 a HU-06 |
+| ✅ | los perfiles no tienen exactamente las mismas acciones |
 
 ### Panel de criterios de aceptación del Sprint 1
 `src/domain/acceptance.test.ts`

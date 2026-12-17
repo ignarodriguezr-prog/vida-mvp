@@ -14,8 +14,7 @@ export type CitizenAction =
   | 'personalize'
   | 'report_smoke'
   | 'household_conditions'
-  | 'stay_info'
-  | 'neighbor_mesh';
+  | 'stay_info';
 
 export interface ActionDefinition {
   id: CitizenAction;
@@ -101,16 +100,6 @@ export const CITIZEN_ACTIONS: ActionDefinition[] = [
     en: 'See their stay and the offline map of the visited commune',
     restrictionEs: 'Solo visitantes: el residente ya conoce su comuna.',
     restrictionEn: 'Visitors only: residents already know their commune.',
-  },
-  {
-    id: 'neighbor_mesh',
-    hu: 'HU-07',
-    sprint: 2,
-    roles: ['resident'],
-    es: 'Red vecinal Bluetooth Mesh (vista previa, Sprint 2)',
-    en: 'Bluetooth Mesh neighbor network (preview, Sprint 2)',
-    restrictionEs: 'Planificada para el Sprint 2.',
-    restrictionEn: 'Planned for Sprint 2.',
   },
 ];
 

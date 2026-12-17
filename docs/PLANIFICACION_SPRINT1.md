@@ -30,7 +30,7 @@ Que un **residente** y un **visitante** puedan recibir una alerta de incendio gr
 | **HU-08** Panel del operador | Atiende a **otro tipo de usuario** (personal técnico, no ciudadanos). El objetivo del Sprint 1 es el ciudadano. Además necesita datos compartidos entre dispositivos (servidor y base de datos), que todavía no existen. Sumarla elevaría el Sprint a 47 pts y superaría la capacidad del equipo. |
 | **HU-07** Red Bluetooth Mesh | Es **Could**: aporta resiliencia extra, pero la alerta ya llega sin internet por otros canales (Cell Broadcast / SAE). Además el Bluetooth entre teléfonos **no se puede probar de verdad en un navegador**: requiere una app nativa Android. |
 
-En la app ambas aparecen solo como **vista previa** con la etiqueta "Sprint 2".
+En la app, HU-08 aparece solo como **vista previa** con la etiqueta "Sprint 2". HU-07 **se retiró de la app** porque hoy no es viable en un navegador; en su lugar, la pestaña *Reportar* explica por qué.
 
 ## El trabajo en 5 etapas
 
@@ -39,7 +39,7 @@ En la app ambas aparecen solo como **vista previa** con la etiqueta "Sprint 2".
 | **1. Planificar** | Sprint Planning: objetivo, HU-01 a HU-06 (39 pts), estimación con Planning Poker y DoD común. | Este documento, `DEFINITION_OF_DONE.md` |
 | **2. Diseñar** | Pantallas del teléfono por perfil y matriz de permisos residente/visitante. | `src/domain/roles.ts`, `src/components/` |
 | **3. Construir** | Programar cada HU y registrar cada avance en un commit con su HU. | `git log --oneline` |
-| **4. Probar** | Pruebas automáticas de cada criterio de aceptación y prueba manual con ambos perfiles. | `docs/PRUEBAS.md` (52/52) |
+| **4. Probar** | Pruebas automáticas de cada criterio de aceptación y prueba manual con ambos perfiles. | `docs/PRUEBAS.md` (53/53) |
 | **5. Enviar** | Publicar en GitHub, demostrar en el Sprint Review y recibir feedback. | Repositorio público, `GUION_DEMO.md` |
 
 ## Eventos Scrum

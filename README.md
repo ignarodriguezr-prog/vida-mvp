@@ -49,7 +49,7 @@ git clone https://github.com/ignarodriguezr-prog/vida-mvp.git
 cd vida-mvp
 npm install
 npm run dev        # abre http://localhost:3000
-npm test           # ejecuta las 52 pruebas automáticas
+npm test           # ejecuta las 53 pruebas automáticas
 npm run build      # genera la versión de producción en dist/
 ```
 
@@ -59,7 +59,7 @@ Guion paso a paso para la demostración: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.
 
 ## Pruebas
 
-**52 pruebas, 52 aprobadas** (Vitest + Testing Library). GitHub Actions las vuelve a ejecutar en cada `push` (`.github/workflows/pruebas.yml`). Detalle por historia en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
+**53 pruebas, 53 aprobadas** (Vitest + Testing Library). GitHub Actions las vuelve a ejecutar en cada `push` (`.github/workflows/pruebas.yml`). Detalle por historia en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 
 | Historia | Pruebas |
 | --- | :---: |
@@ -70,13 +70,16 @@ Guion paso a paso para la demostración: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.
 | HU-04 Reporte ciudadano | 5 |
 | HU-05 Guía y números de emergencia | 3 |
 | HU-06 Idioma, tema y zona | 3 |
-| Perfiles residente / visitante | 10 |
+| Perfiles residente / visitante (incluye HU-07 fuera del MVP) | 11 |
 | Panel de criterios de aceptación + guion completo de la demo | 7 |
 
 ## Alcance del Sprint 1
 
 - **Incluido (MVP):** HU-01 a HU-06, para residentes y visitantes.
-- **Fuera del Sprint 1:** HU-07 (red vecinal Bluetooth Mesh) y HU-08 (panel del operador). Aparecen en la app solo como **vista previa** marcada "Sprint 2". El motivo está en [`docs/PLANIFICACION_SPRINT1.md`](docs/PLANIFICACION_SPRINT1.md).
+- **Fuera del Sprint 1:**
+  - HU-07 (red vecinal Bluetooth): **se retiró de la app** porque una app web no puede enviar mensajes Bluetooth entre teléfonos; necesita una app Android nativa. En la pestaña *Reportar* del residente se explica por qué.
+  - HU-08 (panel del operador): aparece solo como **vista previa** marcada "Sprint 2" en la Vista Computador.
+  - El detalle está en [`docs/PLANIFICACION_SPRINT1.md`](docs/PLANIFICACION_SPRINT1.md).
 
 ## Estructura
 

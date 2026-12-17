@@ -1030,68 +1030,24 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                   </button>
                 </form>
 
-                {/* HU-07: Bluetooth Mesh Offline Community Relay (Sprint 2, vista previa) */}
-                {canDo(user.role, 'neighbor_mesh') && (
-                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 space-y-3">
-                  <div>
-                    <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400">
-                      HU-07 · Sprint 2 · {language === 'es' ? 'vista previa' : 'preview'}
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Radio className="w-4 h-4 text-sky-600" />
-                      <span>{t.meshTitle}</span>
-                    </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {t.meshSubtitle}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onSendMesh('safe')}
-                      className="py-2 px-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-semibold min-h-[40px]"
-                    >
-                      {t.meshSafe}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSendMesh('blocked')}
-                      className="py-2 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold min-h-[40px]"
-                    >
-                      {t.meshBlocked}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSendMesh('help')}
-                      className="py-2 px-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-semibold min-h-[40px]"
-                    >
-                      {t.meshHelp}
-                    </button>
-                  </div>
-
-                  <div className="space-y-2 max-h-40 overflow-y-auto vida-scroll pt-1">
-                    {meshMessages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 text-xs space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">
-                            {msg.sender} · {msg.sector}
-                          </span>
-                          <span className="font-mono tabular-nums">
-                            {msg.timestamp} · {msg.hops}h {msg.via}
-                          </span>
-                        </div>
-                        <p className="text-slate-700 dark:text-slate-300 font-medium">
-                          {language === 'es' ? msg.textEs : msg.textEn}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                )}
+                {/* HU-07 (Bluetooth Mesh) se retiró del MVP: aquí se explica por qué no es viable todavía */}
+                <section
+                  data-testid="hu07-not-viable"
+                  className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 space-y-2"
+                >
+                  <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400">
+                    HU-07 · {language === 'es' ? 'fuera del MVP' : 'not in the MVP'}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Radio className="w-4 h-4 text-slate-500" />
+                    <span>{language === 'es' ? 'Red vecinal por Bluetooth' : 'Bluetooth neighbor network'}</span>
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {language === 'es'
+                      ? 'Aún no es viable: una app web no puede enviar mensajes por Bluetooth de un teléfono a otro. Para hacerlo se necesita una app nativa de Android, que queda para un próximo Sprint. Mientras tanto, la alerta ya llega sin internet por Cell Broadcast (SAE).'
+                      : 'Not viable yet: a web app cannot send Bluetooth messages from phone to phone. It needs a native Android app, planned for a later Sprint. Meanwhile, the alert already arrives without internet through Cell Broadcast.'}
+                  </p>
+                </section>
               </div>
             )}
 
@@ -1460,12 +1416,6 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                 <span>{language === 'es' ? 'Reportes pendientes en NOC' : 'Pending NOC items'}</span>
                 <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                   {pendingItems.filter((i) => i.commune === commune.key && i.status === 'pending').length}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>{language === 'es' ? 'Mensajes Red Mesh' : 'Mesh messages'}</span>
-                <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
-                  {meshMessages.length}
                 </span>
               </div>
             </div>

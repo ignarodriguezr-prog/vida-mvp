@@ -49,4 +49,13 @@ describe('Perfiles en la app: residente y visitante', () => {
     expect(screen.queryByLabelText('RUT (ClaveÚnica)')).not.toBeInTheDocument();
     expect(screen.queryByTestId('household-conditions')).not.toBeInTheDocument();
   });
+
+  it('HU-07 no está en el MVP: se explica por qué no es viable y no hay botones Bluetooth', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Demo Residente' }));
+    await user.click(within(mobileNav()).getByRole('button', { name: /Reportar/ }));
+    expect(screen.getByTestId('hu07-not-viable')).toHaveTextContent('Aún no es viable');
+    expect(screen.queryByRole('button', { name: /Necesito ayuda/ })).not.toBeInTheDocument();
+  });
 });
