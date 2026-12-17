@@ -568,7 +568,6 @@ export default function App() {
             onLogin={(profile) => {
               setUser(profile);
               markDemo('registered', profile.role);
-              if (profile.tutorialCompleted) markDemo('tutorial_done', profile.role);
             }}
             onLogout={() => {
               sirenEngine.stop();

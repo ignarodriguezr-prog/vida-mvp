@@ -76,9 +76,58 @@ describe('Panel de verificación durante la demo', () => {
     await user.click(screen.getByRole('button', { name: /Avisa al 130 CONAF/ }));
 
     const panel = screen.getByTestId('acceptance-checklist');
-    // registro + tutorial + llamada de emergencia + aviso por teléfono
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('4/24');
-    expect(within(panel).getAllByLabelText('visitor ok')).toHaveLength(4);
+    // registro + llamada de emergencia + aviso por teléfono
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('3/24');
+    expect(within(panel).getAllByLabelText('visitor ok')).toHaveLength(3);
     expect(within(panel).queryAllByLabelText('resident ok')).toHaveLength(0);
+  });
+});
+
+describe('Guion de demostración completo (docs/GUION_DEMO.md)', () => {
+  async function demoProfile(user: ReturnType<typeof userEvent.setup>, role: 'Residente' | 'Visitante') {
+    await user.click(screen.getByRole('button', { name: `Demo ${role}` }));
+    // HU-01: tutorial obligatorio desde Ajustes
+    await user.click(within(nav()).getByRole('button', { name: /Ajustes/ }));
+    await user.click(screen.getByRole('button', { name: /Ver tutorial/ }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Completar preparación' }));
+    // HU-04
+    if (role === 'Residente') {
+      await user.click(within(nav()).getByRole('button', { name: /Reportar/ }));
+      await user.click(screen.getByRole('button', { name: /Enviar reporte/ }));
+    } else {
+      await user.click(within(nav()).getByRole('button', { name: /Inicio/ }));
+      await user.click(screen.getByRole('button', { name: /Avisa al 130 CONAF/ }));
+      await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    }
+    // HU-02 y HU-03
+    await user.click(screen.getAllByRole('button', { name: 'Simular Alerta Nivel 3' })[0]);
+    await user.click(screen.getByRole('button', { name: /Silenciar sirena/ }));
+    await user.click(screen.getByRole('button', { name: /Ver ruta de escape/ }));
+    while (screen.queryByRole('button', { name: 'Siguiente tramo' })) {
+      await user.click(screen.getByRole('button', { name: 'Siguiente tramo' }));
+    }
+    await user.click(screen.getByRole('button', { name: /Estoy a salvo/ }));
+    await user.click(screen.getAllByRole('button', { name: 'Desactivar Alerta' })[0]);
+    // HU-05
+    await user.click(within(nav()).getByRole('button', { name: /Guía/ }));
+    await user.click(screen.getByRole('button', { name: /132/ }));
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    // HU-06
+    await user.click(within(nav()).getByRole('button', { name: /Ajustes/ }));
+    await user.selectOptions(screen.getByRole('combobox'), 'quilpue');
+    await user.click(screen.getByRole('button', { name: 'Oscuro' }));
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    await user.click(screen.getByRole('button', { name: 'Español' }));
+    await user.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0]);
+  }
+
+  it('demuestra los 24 criterios con ambos perfiles', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await demoProfile(user, 'Visitante');
+    await demoProfile(user, 'Residente');
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('24/24');
   });
 });
