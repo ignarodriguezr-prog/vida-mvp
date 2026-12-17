@@ -334,7 +334,7 @@ export default function App() {
   };
 
   const handleSubmitCitizenReport = (azimuthDeg: number, note: string, hasPhoto: boolean) => {
-    if (!user || !canDo(user.role, 'report_smoke')) return; // HU-04: solo residentes
+    if (!user || !canDo(user.role, 'report_smoke')) return;
     const newItem = buildCitizenReport({
       user,
       commune: currentCommune,
@@ -345,10 +345,11 @@ export default function App() {
     });
     setPendingItems((prev) => [newItem, ...prev]);
     markDemo('report_sent');
+    if (!newItem.verified) markDemo('unverified_report');
     appendAudit(
       user?.name ?? 'Ciudadano',
-      `Reporte ciudadano enviado (azimut ${azimuthDeg}°${hasPhoto ? ', con foto' : ''}).`,
-      `Citizen report submitted (azimuth ${azimuthDeg}°${hasPhoto ? ', photo attached' : ''}).`,
+      `Reporte ciudadano enviado${newItem.verified ? '' : ' (NO VERIFICADO: cuenta visitante)'} (azimut ${azimuthDeg}°${hasPhoto ? ', con foto' : ''}).`,
+      `Citizen report submitted${newItem.verified ? '' : ' (UNVERIFIED: visitor account)'} (azimuth ${azimuthDeg}°${hasPhoto ? ', photo attached' : ''}).`,
       offlineMode ? 'SAE' : 'App Móvil'
     );
   };

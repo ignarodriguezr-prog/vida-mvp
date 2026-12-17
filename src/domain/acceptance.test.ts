@@ -9,8 +9,8 @@ describe('Panel de criterios de aceptación del Sprint 1', () => {
   it('parte en cero y cuenta pares (criterio, perfil)', () => {
     const { done, total } = summarize(EMPTY_PROGRESS);
     expect(done).toBe(0);
-    // 12 criterios para ambos perfiles + 2 criterios de un solo perfil (HU-04)
-    expect(total).toBe(26);
+    // 13 criterios para ambos perfiles + 1 solo del visitante (HU-04: reporte no verificado)
+    expect(total).toBe(27);
   });
 
   it('un evento marca el criterio solo para el perfil que lo hizo', () => {
@@ -26,9 +26,11 @@ describe('Panel de criterios de aceptación del Sprint 1', () => {
     expect(p.resident).toEqual(['report_sent']);
   });
 
-  it('el reporte con azimut no se exige al visitante (HU-04)', () => {
-    const reportCriterion = SPRINT1_CHECKS[3].criteria[0];
-    const p = recordEvent(EMPTY_PROGRESS, 'visitor', 'report_sent');
-    expect(isVerified(p, 'visitor', reportCriterion)).toBe(false);
+  it('el criterio "no verificado" de HU-04 aplica solo al visitante', () => {
+    const unverified = SPRINT1_CHECKS[3].criteria[1];
+    const p = recordEvent(EMPTY_PROGRESS, 'resident', 'unverified_report');
+    expect(isVerified(p, 'resident', unverified)).toBe(false);
+    const v = recordEvent(EMPTY_PROGRESS, 'visitor', 'unverified_report');
+    expect(isVerified(v, 'visitor', unverified)).toBe(true);
   });
 });

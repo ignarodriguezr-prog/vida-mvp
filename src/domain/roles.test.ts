@@ -12,10 +12,10 @@ describe('Perfiles residente y visitante (matriz de permisos)', () => {
     }
   });
 
-  it('solo el residente reporta humo (HU-04) y registra su hogar (HU-01)', () => {
+  it('ambos reportan humo (HU-04), pero solo el residente registra su hogar (HU-01)', () => {
     expect(canDo('resident', 'report_smoke')).toBe(true);
+    expect(canDo('visitor', 'report_smoke')).toBe(true);
     expect(canDo('resident', 'household_conditions')).toBe(true);
-    expect(canDo('visitor', 'report_smoke')).toBe(false);
     expect(canDo('visitor', 'household_conditions')).toBe(false);
   });
 

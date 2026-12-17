@@ -90,6 +90,11 @@ export function familyShareLinks(message: string) {
 
 // ---------- HU-04 · Reporte ciudadano ----------
 
+/** El reporte es verificado solo si lo envía un residente (ClaveÚnica). */
+export function isVerifiedReporter(user: UserProfile): boolean {
+  return user.role === 'resident';
+}
+
 export function normalizeAzimuth(deg: number): number {
   return ((Math.round(deg) % 360) + 360) % 360;
 }
@@ -106,17 +111,22 @@ export function buildCitizenReport(params: {
   const { user, commune, note, hasPhoto, time } = params;
   const azimuthDeg = normalizeAzimuth(params.azimuthDeg);
   const text = note.trim() || `Columna de humo visible hacia azimut ${azimuthDeg}°`;
+  const verified = isVerifiedReporter(user);
+  // Un reporte de visitante llega marcado como NO VERIFICADO y con menor prioridad.
+  const tagEs = verified ? '' : 'NO VERIFICADO (cuenta visitante) · ';
+  const tagEn = verified ? '' : 'UNVERIFIED (visitor account) · ';
   return {
     id: params.id ?? `rep-${Date.now()}`,
     commune: commune.key,
     type: 'citizen',
-    titleEs: `Reporte de Humo · ${user.name} · ${commune.name}`,
-    titleEn: `Smoke Report · ${user.name} · ${commune.name}`,
+    titleEs: `${tagEs}Reporte de Humo · ${user.name} · ${commune.name}`,
+    titleEn: `${tagEn}Smoke Report · ${user.name} · ${commune.name}`,
     detailEs: text,
     detailEn: text,
     coords: commune.coords,
     azimuthDeg,
-    suggestedLevel: 2,
+    suggestedLevel: verified ? 2 : 1,
+    verified,
     timestamp: time,
     status: 'pending',
     x: commune.userPosition.x,

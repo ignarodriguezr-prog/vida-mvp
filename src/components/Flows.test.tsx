@@ -70,14 +70,15 @@ describe('Panel de verificación durante la demo', () => {
   it('se marca solo al usar la app con el perfil visitante', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('0/26');
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('0/27');
 
     await user.click(screen.getByRole('button', { name: 'Demo Visitante' }));
-    await user.click(screen.getByRole('button', { name: /Avisa al 130 CONAF/ }));
+    await user.click(within(nav()).getByRole('button', { name: /Reportar/ }));
+    await user.click(screen.getByRole('button', { name: /Enviar reporte/ }));
 
     const panel = screen.getByTestId('acceptance-checklist');
-    // registro + llamada de emergencia + aviso por teléfono
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('3/26');
+    // registro + reporte enviado + reporte marcado "no verificado"
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('3/27');
     expect(within(panel).getAllByLabelText('visitor ok')).toHaveLength(3);
     expect(within(panel).queryAllByLabelText('resident ok')).toHaveLength(0);
   });
@@ -93,14 +94,8 @@ describe('Guion de demostración completo (docs/GUION_DEMO.md)', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(screen.getByRole('button', { name: 'Completar preparación' }));
     // HU-04
-    if (role === 'Residente') {
-      await user.click(within(nav()).getByRole('button', { name: /Reportar/ }));
-      await user.click(screen.getByRole('button', { name: /Enviar reporte/ }));
-    } else {
-      await user.click(within(nav()).getByRole('button', { name: /Inicio/ }));
-      await user.click(screen.getByRole('button', { name: /Avisa al 130 CONAF/ }));
-      await user.click(screen.getByRole('button', { name: 'Cerrar' }));
-    }
+    await user.click(within(nav()).getByRole('button', { name: /Reportar/ }));
+    await user.click(screen.getByRole('button', { name: /Enviar reporte/ }));
     // HU-02 y HU-03
     await user.click(screen.getAllByRole('button', { name: 'Simular Alerta Nivel 3' })[0]);
     await user.click(screen.getByRole('button', { name: /Silenciar sirena/ }));
@@ -124,11 +119,11 @@ describe('Guion de demostración completo (docs/GUION_DEMO.md)', () => {
     await user.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0]);
   }
 
-  it('demuestra los 26 criterios con ambos perfiles', async () => {
+  it('demuestra los 27 criterios con ambos perfiles', async () => {
     const user = userEvent.setup();
     render(<App />);
     await demoProfile(user, 'Visitante');
     await demoProfile(user, 'Residente');
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('26/26');
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('27/27');
   });
 });

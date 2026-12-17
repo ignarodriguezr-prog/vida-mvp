@@ -33,11 +33,11 @@ Cuando hay un incendio grave (nivel 3), la app muestra una **pantalla roja con s
 | Recibir alerta crítica con sirena y vibración | ✅ | ✅ | HU-02 |
 | Seguir la ruta de escape hasta "Estoy a salvo" | ✅ | ✅ | HU-03 |
 | Avisar a su familia por WhatsApp o SMS que está a salvo | ✅ | ✅ | HU-03 |
-| Enviar reporte de humo con dirección (azimut) y foto | ✅ | — (llama al 130) | HU-04 |
+| Enviar reporte de humo con dirección (azimut) y foto | ✅ verificado | ✅ llega como **no verificado** | HU-04 |
 | Guía en 4 fases y llamadas a 130, 131, 132 y 133 | ✅ | ✅ | HU-05 |
 | Cambiar idioma, tema y comuna | ✅ | ✅ | HU-06 |
 
-**¿Por qué el visitante no envía reportes?** Para evitar falsas alarmas, el reporte georreferenciado queda para residentes verificados con ClaveÚnica. El visitante avisa llamando al 130 (CONAF) o al 132 (Bomberos).
+**¿Por qué el reporte del visitante llega "no verificado"?** El residente entra con su RUT y ClaveÚnica, así que sabemos quién es. El visitante entra solo con un correo. Por eso su reporte llega marcado **NO VERIFICADO (cuenta visitante)** y con menor prioridad, y el operador lo revisa antes de alertar. Así nadie se queda sin poder avisar y se reducen las falsas alarmas.
 
 La matriz de permisos está en [`src/domain/roles.ts`](src/domain/roles.ts) y la interfaz la consulta para mostrar u ocultar cada acción.
 
@@ -50,7 +50,7 @@ git clone https://github.com/ignarodriguezr-prog/vida-mvp.git
 cd vida-mvp
 npm install
 npm run dev        # abre http://localhost:3000
-npm test           # ejecuta las 57 pruebas automáticas
+npm test           # ejecuta las 60 pruebas automáticas
 npm run build      # genera la versión de producción en dist/
 ```
 
@@ -60,7 +60,7 @@ Guion paso a paso para la demostración: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.
 
 ## Pruebas
 
-**57 pruebas, 57 aprobadas** (Vitest + Testing Library). GitHub Actions las vuelve a ejecutar en cada `push` (`.github/workflows/pruebas.yml`). Detalle por historia en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
+**60 pruebas, 60 aprobadas** (Vitest + Testing Library). GitHub Actions las vuelve a ejecutar en cada `push` (`.github/workflows/pruebas.yml`). Detalle por historia en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 
 | Historia | Pruebas |
 | --- | :---: |
@@ -68,10 +68,10 @@ Guion paso a paso para la demostración: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.
 | HU-02 Alerta crítica | 5 |
 | HU-02 + HU-03 flujo alerta → ruta → "Estoy a salvo" | 1 |
 | HU-03 Mapa, ruta de escape y aviso a la familia | 8 |
-| HU-04 Reporte ciudadano | 5 |
+| HU-04 Reporte ciudadano (verificado y no verificado) | 7 |
 | HU-05 Guía y números de emergencia | 3 |
 | HU-06 Idioma, tema y zona | 3 |
-| Perfiles residente / visitante (incluye HU-07 fuera del MVP) | 11 |
+| Perfiles residente / visitante (incluye HU-07 fuera del MVP) | 12 |
 | Panel de criterios de aceptación + guion completo de la demo | 7 |
 
 ## Alcance del Sprint 1

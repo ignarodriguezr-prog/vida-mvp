@@ -140,6 +140,22 @@ describe('HU-04 · Reporte ciudadano', () => {
     expect(r.titleEs).toContain('Camila Rojas');
   });
 
+  it('el reporte de un residente llega verificado', () => {
+    const r = buildCitizenReport({ user: resident, commune, azimuthDeg: 10, note: '', hasPhoto: false, time: '19:00' });
+    expect(r.verified).toBe(true);
+    expect(r.titleEs.startsWith('Reporte de Humo')).toBe(true);
+  });
+
+  it('el reporte de un visitante llega marcado NO VERIFICADO y con menor prioridad', () => {
+    const visitor: UserProfile = { ...resident, role: 'visitor', authMethod: 'email', rut: undefined, email: 'john@mail.com', name: 'John Smith' };
+    const r = buildCitizenReport({ user: visitor, commune, azimuthDeg: 10, note: '', hasPhoto: false, time: '19:00' });
+    expect(r.verified).toBe(false);
+    expect(r.titleEs).toContain('NO VERIFICADO (cuenta visitante)');
+    expect(r.titleEn).toContain('UNVERIFIED');
+    expect(r.suggestedLevel).toBe(1);
+    expect(r.status).toBe('pending');
+  });
+
   it('queda pendiente de validación por el operador (no alerta sola)', () => {
     const r = buildCitizenReport({ user: resident, commune, azimuthDeg: 10, note: '', hasPhoto: false, time: '19:00' });
     expect(r.status).toBe('pending');

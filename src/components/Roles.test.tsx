@@ -17,16 +17,27 @@ describe('Perfiles en la app: residente y visitante', () => {
     expect(screen.queryByTestId('visitor-stay')).not.toBeInTheDocument();
   });
 
-  it('el visitante no ve Reportar: avisa por teléfono y ve su estadía', async () => {
+  it('el visitante ve su estadía y puede reportar, con aviso de "no verificado"', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Demo Visitante' }));
 
     expect(screen.getByTestId('role-badge')).toHaveTextContent('Visitante');
-    expect(within(mobileNav()).queryByRole('button', { name: /Reportar/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Avisa al 130 CONAF/ })).toBeInTheDocument();
     expect(screen.getByTestId('visitor-stay')).toHaveTextContent('Pucón');
     expect(screen.queryByTestId('household-summary')).not.toBeInTheDocument();
+
+    await user.click(within(mobileNav()).getByRole('button', { name: /Reportar/ }));
+    expect(screen.getByTestId('unverified-notice')).toHaveTextContent('NO VERIFICADO');
+    await user.click(screen.getByRole('button', { name: /Enviar reporte/ }));
+    expect(screen.getByText(/como NO VERIFICADO \(cuenta visitante\)/)).toBeInTheDocument();
+  });
+
+  it('el residente no ve el aviso de "no verificado"', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Demo Residente' }));
+    await user.click(within(mobileNav()).getByRole('button', { name: /Reportar/ }));
+    expect(screen.queryByTestId('unverified-notice')).not.toBeInTheDocument();
   });
 
   it('cada perfil muestra sus acciones y las que no tiene, con motivo', async () => {
@@ -35,7 +46,7 @@ describe('Perfiles en la app: residente y visitante', () => {
     await user.click(screen.getByRole('button', { name: 'Demo Visitante' }));
     const card = screen.getByTestId('role-actions');
     expect(card).toHaveTextContent('Qué puedo hacer como Visitante');
-    expect(card).toHaveTextContent('Solo residentes verificados con ClaveÚnica');
+    expect(card).toHaveTextContent('Solo residentes: el visitante no tiene un hogar');
   });
 
   it('el formulario del visitante pide correo y estadía, sin condiciones del hogar', async () => {

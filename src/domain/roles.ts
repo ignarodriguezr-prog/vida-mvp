@@ -83,13 +83,9 @@ export const CITIZEN_ACTIONS: ActionDefinition[] = [
     id: 'report_smoke',
     hu: 'HU-04',
     sprint: 1,
-    roles: ['resident'],
-    es: 'Enviar reporte de humo con azimut y foto',
+    roles: ['resident', 'visitor'],
+    es: 'Enviar reporte de humo con dirección y foto',
     en: 'Send smoke report with bearing and photo',
-    restrictionEs:
-      'Solo residentes verificados con ClaveÚnica, para evitar falsas alarmas. El visitante avisa llamando al 130 o 132.',
-    restrictionEn:
-      'Verified residents only (ClaveÚnica) to avoid false alarms. Visitors report by calling 130 or 132.',
   },
   {
     id: 'stay_info',

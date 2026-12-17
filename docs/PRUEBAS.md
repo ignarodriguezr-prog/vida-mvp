@@ -6,7 +6,7 @@ Herramientas: **Vitest 5** + **Testing Library** sobre **jsdom**. Comando: `npm 
 
 | Fecha | Archivos | Pruebas | Aprobadas | Fallidas |
 | --- | :---: | :---: | :---: | :---: |
-| 17/12/2026 | 7 | 57 | 57 | 0 |
+| 17/12/2026 | 7 | 60 | 60 | 0 |
 
 Tipos de prueba:
 
@@ -39,7 +39,7 @@ Tipos de prueba:
 
 | Resultado | Prueba |
 | :---: | --- |
-| ✅ | demuestra los 26 criterios con ambos perfiles |
+| ✅ | demuestra los 27 criterios con ambos perfiles |
 
 ### Perfiles en la app: residente y visitante
 `src/components/Roles.test.tsx`
@@ -47,7 +47,8 @@ Tipos de prueba:
 | Resultado | Prueba |
 | :---: | --- |
 | ✅ | el residente ve la pestaña Reportar y el resumen de su hogar |
-| ✅ | el visitante no ve Reportar: avisa por teléfono y ve su estadía |
+| ✅ | el visitante ve su estadía y puede reportar, con aviso de "no verificado" |
+| ✅ | el residente no ve el aviso de "no verificado" |
 | ✅ | cada perfil muestra sus acciones y las que no tiene, con motivo |
 | ✅ | el formulario del visitante pide correo y estadía, sin condiciones del hogar |
 | ✅ | HU-07 no está en el MVP: se explica por qué no es viable y no hay botones Bluetooth |
@@ -89,6 +90,8 @@ Tipos de prueba:
 | Resultado | Prueba |
 | :---: | --- |
 | ✅ | CA2: registra comuna, coordenadas, hora y azimut |
+| ✅ | el reporte de un residente llega verificado |
+| ✅ | el reporte de un visitante llega marcado NO VERIFICADO y con menor prioridad |
 | ✅ | queda pendiente de validación por el operador (no alerta sola) |
 | ✅ | sin descripción, genera un texto automático con el azimut |
 | ✅ | normaliza el azimut entre 0 y 359 grados |
@@ -99,6 +102,19 @@ Tipos de prueba:
 | Resultado | Prueba |
 | :---: | --- |
 | ✅ | CA2: incluye 130, 131, 132 y 133 |
+
+### Perfiles residente y visitante (matriz de permisos)
+`src/domain/roles.test.ts`
+
+| Resultado | Prueba |
+| :---: | --- |
+| ✅ | ambos perfiles reciben la alerta, siguen la ruta y usan la guía |
+| ✅ | ambos reportan humo (HU-04), pero solo el residente registra su hogar (HU-01) |
+| ✅ | solo el visitante ve la información de su estadía |
+| ✅ | cada acción restringida explica el motivo al otro perfil |
+| ✅ | cada acción está trazada a una historia de usuario |
+| ✅ | las acciones del Sprint 1 solo usan HU-01 a HU-06 |
+| ✅ | los perfiles no tienen exactamente las mismas acciones |
 
 ### HU-01 · Registro, comuna y rol
 `src/domain/registration.test.ts`
@@ -133,19 +149,6 @@ Tipos de prueba:
 | ✅ | CA1: todos los textos existen en español y en inglés |
 | ✅ | CA3: el selector de zona ofrece las 6 comunas con identificador único |
 
-### Perfiles residente y visitante (matriz de permisos)
-`src/domain/roles.test.ts`
-
-| Resultado | Prueba |
-| :---: | --- |
-| ✅ | ambos perfiles reciben la alerta, siguen la ruta y usan la guía |
-| ✅ | solo el residente reporta humo (HU-04) y registra su hogar (HU-01) |
-| ✅ | solo el visitante ve la información de su estadía |
-| ✅ | cada acción restringida explica el motivo al otro perfil |
-| ✅ | cada acción está trazada a una historia de usuario |
-| ✅ | las acciones del Sprint 1 solo usan HU-01 a HU-06 |
-| ✅ | los perfiles no tienen exactamente las mismas acciones |
-
 ### Panel de criterios de aceptación del Sprint 1
 `src/domain/acceptance.test.ts`
 
@@ -155,8 +158,8 @@ Tipos de prueba:
 | ✅ | parte en cero y cuenta pares (criterio, perfil) |
 | ✅ | un evento marca el criterio solo para el perfil que lo hizo |
 | ✅ | no duplica eventos repetidos |
-| ✅ | el reporte con azimut no se exige al visitante (HU-04) |
+| ✅ | el criterio "no verificado" de HU-04 aplica solo al visitante |
 
 ## Prueba manual
 
-Se ejecutó el guion de `docs/GUION_DEMO.md` en Chromium de escritorio (1280 px) sobre la versión compilada (`npm run build`). El panel de criterios de aceptación terminó en **26/26** con ambos perfiles.
+Se ejecutó el guion de `docs/GUION_DEMO.md` en Chromium de escritorio (1280 px) sobre la versión compilada (`npm run build`). El panel de criterios de aceptación terminó en **27/27** con ambos perfiles.

@@ -133,6 +133,8 @@ export interface PendingValidationItem {
   x: number;
   y: number;
   hasPhoto?: boolean;
+  /** HU-04: false cuando lo envía una cuenta de visitante (no verificada). */
+  verified?: boolean;
 }
 
 export interface MeshMessage {

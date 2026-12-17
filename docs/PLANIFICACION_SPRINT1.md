@@ -39,7 +39,7 @@ En la app, HU-08 aparece solo como **vista previa** con la etiqueta "Sprint 2". 
 | **1. Planificar** | Sprint Planning: objetivo, HU-01 a HU-06 (39 pts), estimación con Planning Poker y DoD común. | Este documento, `DEFINITION_OF_DONE.md` |
 | **2. Diseñar** | Pantallas del teléfono por perfil y matriz de permisos residente/visitante. | `src/domain/roles.ts`, `src/components/` |
 | **3. Construir** | Programar cada HU y registrar cada avance en un commit con su HU. | `git log --oneline` |
-| **4. Probar** | Pruebas automáticas de cada criterio de aceptación y prueba manual con ambos perfiles. | `docs/PRUEBAS.md` (57/57) |
+| **4. Probar** | Pruebas automáticas de cada criterio de aceptación y prueba manual con ambos perfiles. | `docs/PRUEBAS.md` (60/60) |
 | **5. Enviar** | Publicar en GitHub, demostrar en el Sprint Review y recibir feedback. | Repositorio público, `GUION_DEMO.md` |
 
 ## Eventos Scrum

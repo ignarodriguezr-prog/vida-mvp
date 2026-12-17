@@ -174,7 +174,6 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
   const openDialer = (em: { num: string; label: string }) => {
     setDialNumber(em);
     onDemoEvent('emergency_call');
-    if (em.num === '130' && user && !canDo(user.role, 'report_smoke')) onDemoEvent('phone_report');
   };
 
   const is303030 = isRule303030(commune.weather);
@@ -242,10 +241,11 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
     onSubmitReport(azimuthDeg, note, hasPhoto);
     setReportNote('');
     setHasPhoto(false);
+    const isVisitor = user?.role === 'visitor';
     setReportToast(
       language === 'es'
-        ? `Reporte registrado en ${commune.name}. Si hay peligro, llama al 132.`
-        : `Report logged in ${commune.name}. If in danger, call 132.`
+        ? `Reporte registrado en ${commune.name}${isVisitor ? ' como NO VERIFICADO (cuenta visitante)' : ''}. Si hay peligro, llama al 132.`
+        : `Report logged in ${commune.name}${isVisitor ? ' as UNVERIFIED (visitor account)' : ''}. If in danger, call 132.`
     );
     window.setTimeout(() => setReportToast(''), 4500);
   };
@@ -636,25 +636,14 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                     </div>
                   )}
 
-                  {canDo(user.role, 'report_smoke') ? (
-                    <button
-                      type="button"
-                      onClick={() => goTab('report')}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
-                    >
-                      <Flame className="w-4 h-4" />
-                      <span>{t.reportSmokeBtn}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openDialer({ num: '130', label: 'CONAF' })}
-                      className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
-                    >
-                      <Phone className="w-4 h-4" />
-                      <span>{language === 'es' ? '¿Ves humo? Avisa al 130 CONAF' : 'See smoke? Call CONAF 130'}</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => goTab('report')}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
+                  >
+                    <Flame className="w-4 h-4" />
+                    <span>{t.reportSmokeBtn}</span>
+                  </button>
                 </div>
 
                 {canDo(user.role, 'stay_info') && (
@@ -992,6 +981,17 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                 {reportToast && (
                   <div className="p-3 rounded-xl bg-[#113224] text-white text-xs font-medium">
                     {reportToast}
+                  </div>
+                )}
+
+                {user.role === 'visitor' && (
+                  <div
+                    data-testid="unverified-notice"
+                    className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200"
+                  >
+                    {language === 'es'
+                      ? 'Usas una cuenta de visitante: tu reporte llegará marcado como NO VERIFICADO y el operador lo revisará antes de alertar. Si ves fuego cerca, llama también al 130 (CONAF).'
+                      : 'You use a visitor account: your report will arrive marked UNVERIFIED and the operator will check it before alerting. If you see fire nearby, also call 130 (CONAF).'}
                   </div>
                 )}
 

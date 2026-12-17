@@ -318,7 +318,7 @@ export const ComputerView: React.FC<ComputerViewProps> = ({
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                  <div className={`text-xs font-bold ${item.verified === false ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-white'}`}>
                                     {language === 'es' ? item.titleEs : item.titleEn}
                                   </div>
                                   <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">

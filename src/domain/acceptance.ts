@@ -14,7 +14,7 @@ export type DemoEvent =
   | 'safe_confirmed'
   | 'family_notified'
   | 'report_sent'
-  | 'phone_report'
+  | 'unverified_report'
   | 'guide_opened'
   | 'emergency_call'
   | 'language_changed'
@@ -73,8 +73,8 @@ export const SPRINT1_CHECKS: StoryCheck[] = [
     titleEs: 'Reporte ciudadano',
     titleEn: 'Citizen report',
     criteria: [
-      { id: '04-1', es: 'Residente envía reporte con azimut', en: 'Resident sends bearing report', event: 'report_sent', roles: ['resident'] },
-      { id: '04-2', es: 'Visitante avisa por teléfono (130)', en: 'Visitor reports by phone (130)', event: 'phone_report', roles: ['visitor'] },
+      { id: '04-1', es: 'Envía un reporte con dirección (azimut)', en: 'Sends a bearing report', event: 'report_sent', roles: BOTH },
+      { id: '04-2', es: 'El del visitante llega "no verificado"', en: 'Visitor report arrives "unverified"', event: 'unverified_report', roles: ['visitor'] },
     ],
   },
   {
