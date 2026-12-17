@@ -2,6 +2,8 @@
 
 **Vigilancia Inteligente y Detección Automática**: aplicación de alerta temprana y evacuación ante incendios forestales en zonas urbano-forestales de Chile.
 
+**Repositorio:** https://github.com/ignarodriguezr-prog/vida-mvp
+
 Proyecto semestral de **Ingeniería de Requisitos (RQY1101)** · DuocUC, Escuela de Informática y Telecomunicaciones · Sede Antonio Varas · Sección 001V · Docente: Felipe Zambrano.
 
 | Integrante | Rol en el equipo |
@@ -43,6 +45,8 @@ La matriz de permisos está en [`src/domain/roles.ts`](src/domain/roles.ts) y la
 Necesitas [Node.js](https://nodejs.org) 20 o superior.
 
 ```bash
+git clone https://github.com/ignarodriguezr-prog/vida-mvp.git
+cd vida-mvp
 npm install
 npm run dev        # abre http://localhost:3000
 npm test           # ejecuta las 52 pruebas automáticas
