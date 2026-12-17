@@ -39,6 +39,11 @@ import {
   UserProfile,
 } from '../types/vida';
 import { CommuneMap } from './CommuneMap';
+import {
+  REGISTRATION_ERROR_TEXT,
+  buildProfile,
+  validateRegistration,
+} from '../domain/registration';
 import { GuidePictograms } from './GuidePictograms';
 
 type PhoneTab = 'home' | 'map' | 'guide' | 'report' | 'settings';
@@ -114,7 +119,8 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
   const [authRole, setAuthRole] = useState<CitizenRole>('resident');
   const [name, setName] = useState('Camila Rojas');
   const [rut, setRut] = useState('18.765.432-7');
-  const [email, setEmail] = useState('visitor@ejemplo.cl');
+  const [email, setEmail] = useState('john.smith@mail.com');
+  const [stayUntil, setStayUntil] = useState('2026-12-31');
   const [password, setPassword] = useState('Vida2026!');
   const [selectedCommune, setSelectedCommune] = useState<CommuneId>(commune.key);
   const [risk, setRisk] = useState<RiskConditions>({
@@ -146,62 +152,26 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
     commune.weather.humidityPct <= 30 &&
     commune.weather.windKmh >= 30;
 
-  const isValidChileanRut = (rawRut: string): boolean => {
-    const clean = rawRut.replace(/\./g, '').replace(/-/g, '').toUpperCase().trim();
-    if (!/^\d{7,8}[0-9K]$/.test(clean)) return false;
-    const body = clean.slice(0, -1);
-    const dv = clean.slice(-1);
-    let sum = 0;
-    let mul = 2;
-    for (let i = body.length - 1; i >= 0; i--) {
-      sum += Number(body[i]) * mul;
-      mul = mul === 7 ? 2 : mul + 1;
-    }
-    const rem = 11 - (sum % 11);
-    const expected = rem === 11 ? '0' : rem === 10 ? 'K' : String(rem);
-    return dv === expected;
-  };
-
   const handleAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setAuthError(language === 'es' ? 'Ingresa tu nombre completo.' : 'Enter your full name.');
-      return;
-    }
-    if (authRole === 'resident') {
-      if (!isValidChileanRut(rut)) {
-        setAuthError(
-          language === 'es'
-            ? 'Ingresa un RUT chileno válido (ej. 18.765.432-7).'
-            : 'Enter a valid Chilean RUT (e.g. 18.765.432-7).'
-        );
-        return;
-      }
-    } else if (!email.includes('@')) {
-      setAuthError(language === 'es' ? 'Ingresa un correo válido.' : 'Enter a valid email.');
-      return;
-    }
-    if (password.length < 8) {
-      setAuthError(
-        language === 'es'
-          ? 'La contraseña debe tener al menos 8 caracteres.'
-          : 'Password must be at least 8 characters.'
-      );
+    const form = {
+      role: authRole,
+      name,
+      rut,
+      email,
+      password,
+      commune: selectedCommune,
+      riskConditions: risk,
+      stayUntil,
+    };
+    const error = validateRegistration(form);
+    if (error) {
+      setAuthError(REGISTRATION_ERROR_TEXT[error][language]);
       return;
     }
     setAuthError('');
     onChangeCommune(selectedCommune);
-    onLogin({
-      name: name.trim(),
-      rut: authRole === 'resident' ? rut.trim() : undefined,
-      email: authRole === 'visitor' ? email.trim() : undefined,
-      role: authRole,
-      authMethod: authRole === 'resident' ? 'claveunica' : 'email',
-      commune: selectedCommune,
-      riskConditions: risk,
-      tutorialCompleted: false,
-      certified: false,
-    });
+    onLogin(buildProfile(form));
   };
 
   const handleQuickDemo = () => {
@@ -354,10 +324,11 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
 
             <div className="space-y-2.5">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t.fullName}
                 </label>
                 <input
+                  id="reg-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -367,10 +338,11 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
 
               {authRole === 'resident' ? (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label htmlFor="reg-rut" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     {t.rut}
                   </label>
                   <input
+                    id="reg-rut"
                     type="text"
                     value={rut}
                     onChange={(e) => setRut(e.target.value)}
@@ -379,24 +351,40 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                   />
                 </div>
               ) : (
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {t.email}
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
-                  />
-                </div>
+                <>
+                  <div>
+                    <label htmlFor="reg-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      {t.email}
+                    </label>
+                    <input
+                      id="reg-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="reg-stay" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      {language === 'es' ? 'Mi estadía termina el' : 'My stay ends on'}
+                    </label>
+                    <input
+                      id="reg-stay"
+                      type="date"
+                      value={stayUntil}
+                      onChange={(e) => setStayUntil(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                    />
+                  </div>
+                </>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="reg-pass" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {authRole === 'resident' ? t.claveUnicaPass : t.password}
                 </label>
                 <input
+                  id="reg-pass"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -405,10 +393,11 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="reg-commune" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t.commune}
                 </label>
                 <select
+                  id="reg-commune"
                   value={selectedCommune}
                   onChange={(e) => setSelectedCommune(e.target.value as CommuneId)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
@@ -421,7 +410,8 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                 </select>
               </div>
 
-              <div className="pt-1 space-y-1.5">
+              {authRole === 'resident' && (
+              <div className="pt-1 space-y-1.5" data-testid="household-conditions">
                 <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {t.riskProfileLabel}
                 </span>
@@ -448,6 +438,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                   </label>
                 ))}
               </div>
+              )}
             </div>
 
             {authError && (

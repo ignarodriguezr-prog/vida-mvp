@@ -111,6 +111,8 @@ export interface UserProfile {
   authMethod: 'claveunica' | 'email';
   commune: CommuneId;
   riskConditions: RiskConditions;
+  /** Solo visitantes: fecha de término de la estadía (AAAA-MM-DD). */
+  stayUntil?: string;
   tutorialCompleted: boolean;
   certified: boolean;
 }
