@@ -45,6 +45,8 @@ import {
   validateRegistration,
 } from '../domain/registration';
 import { GuidePictograms } from './GuidePictograms';
+import { RoleActionsCard } from './RoleActionsCard';
+import { canDo, ROLE_LABEL } from '../domain/roles';
 
 type PhoneTab = 'home' | 'map' | 'guide' | 'report' | 'settings';
 
@@ -174,18 +176,35 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
     onLogin(buildProfile(form));
   };
 
-  const handleQuickDemo = () => {
-    onChangeCommune(selectedCommune);
-    onLogin({
-      name: 'Camila Rojas',
-      rut: '18.765.432-7',
-      role: 'resident',
-      authMethod: 'claveunica',
-      commune: selectedCommune,
-      riskConditions: { reducedMobility: false, elderly: true, pets: true },
-      tutorialCompleted: true,
-      certified: true,
-    });
+  const handleQuickDemo = (role: 'resident' | 'visitor') => {
+    const demoCommune: CommuneId = role === 'resident' ? 'valparaiso' : 'pucon';
+    setSelectedCommune(demoCommune);
+    onChangeCommune(demoCommune);
+    onLogin(
+      role === 'resident'
+        ? {
+            name: 'Camila Rojas',
+            rut: '18.765.432-7',
+            role: 'resident',
+            authMethod: 'claveunica',
+            commune: demoCommune,
+            riskConditions: { reducedMobility: false, elderly: true, pets: true },
+            tutorialCompleted: true,
+            certified: false,
+          }
+        : {
+            name: 'John Smith',
+            email: 'john.smith@mail.com',
+            role: 'visitor',
+            authMethod: 'email',
+            commune: demoCommune,
+            riskConditions: { reducedMobility: false, elderly: false, pets: false },
+            stayUntil: '2026-12-31',
+            tutorialCompleted: true,
+            certified: false,
+          }
+    );
+    setActiveTab('home');
   };
 
   const handleSendCitizenReport = (e: React.FormEvent) => {
@@ -230,14 +249,23 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
       bodyEn:
         'Your commune map is pre-cached with thermal towers, fire stations, and dynamic escape routes to Safe Zones.',
     },
-    {
-      titleEs: 'Reporte rápido y Red Vecinal Mesh',
-      titleEn: 'Rapid Reporting & Bluetooth Mesh',
-      bodyEs:
-        'Reporta humo indicando dirección visual (azimut) o envía mensajes cortos "Estoy a salvo" vía Bluetooth Mesh a vecinos cercanos.',
-      bodyEn:
-        'Report smoke with visual bearing (azimuth) or broadcast "I am safe" via Bluetooth Mesh to nearby phones.',
-    },
+    user?.role === 'visitor'
+      ? {
+          titleEs: 'Si ves humo, llama',
+          titleEn: 'If you see smoke, call',
+          bodyEs:
+            'Como visitante, avisa llamando al 130 (CONAF) o al 132 (Bomberos) desde Inicio. El reporte con azimut queda para residentes verificados.',
+          bodyEn:
+            'As a visitor, report by calling 130 (CONAF) or 132 (Fire Dept.) from Home. Bearing reports are for verified residents.',
+        }
+      : {
+          titleEs: 'Reporte rápido de humo',
+          titleEn: 'Rapid smoke reporting',
+          bodyEs:
+            'Como residente, reporta humo indicando la dirección visual (azimut) y una foto. El operador lo valida antes de alertar.',
+          bodyEn:
+            'As a resident, report smoke with its visual bearing (azimuth) and a photo. The operator validates it before alerting.',
+        },
   ];
 
   // Inner phone viewport content
@@ -247,12 +275,24 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
       <div className="shrink-0 bg-[#113224] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-sm font-bold tracking-tight leading-none">V.I.D.A.</div>
-          <div className="text-[11px] text-emerald-100/90 truncate mt-0.5">
-            {user
-              ? `${user.name} · ${user.role === 'resident' ? (language === 'es' ? 'Residente' : 'Resident') : (language === 'es' ? 'Visitante' : 'Visitor')}`
-              : language === 'es'
-              ? 'Acceso ciudadano'
-              : 'Citizen access'}
+          <div className="text-[11px] text-emerald-100/90 truncate mt-0.5 flex items-center gap-1.5">
+            {user ? (
+              <>
+                <span
+                  data-testid="role-badge"
+                  className={`px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wide ${
+                    user.role === 'resident' ? 'bg-[#0F69B4] text-white' : 'bg-violet-600 text-white'
+                  }`}
+                >
+                  {ROLE_LABEL[user.role][language]}
+                </span>
+                <span className="truncate">{user.name}</span>
+              </>
+            ) : language === 'es' ? (
+              'Acceso ciudadano'
+            ) : (
+              'Citizen access'
+            )}
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -456,13 +496,27 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               {authRole === 'resident' ? t.enterClaveUnica : t.enterApp}
             </button>
 
-            <button
-              type="button"
-              onClick={handleQuickDemo}
-              className="w-full py-2 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors min-h-[40px]"
-            >
-              {t.quickDemo}
-            </button>
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-center">
+                {t.quickDemo}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemo('resident')}
+                  className="py-2 px-2 rounded-xl border border-[#0F69B4]/40 hover:bg-sky-50 dark:hover:bg-slate-800 text-xs font-semibold text-[#0F69B4] dark:text-sky-300 transition-colors min-h-[40px]"
+                >
+                  {language === 'es' ? 'Demo Residente' : 'Resident demo'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemo('visitor')}
+                  className="py-2 px-2 rounded-xl border border-violet-400/60 hover:bg-violet-50 dark:hover:bg-slate-800 text-xs font-semibold text-violet-700 dark:text-violet-300 transition-colors min-h-[40px]"
+                >
+                  {language === 'es' ? 'Demo Visitante' : 'Visitor demo'}
+                </button>
+              </div>
+            </div>
           </form>
         ) : !user.tutorialCompleted ? (
           /* RF-02: Mandatory Non-Skippable Onboarding Tutorial */
@@ -559,15 +613,91 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('report')}
-                    className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
-                  >
-                    <Flame className="w-4 h-4" />
-                    <span>{t.reportSmokeBtn}</span>
-                  </button>
+                  {canDo(user.role, 'report_smoke') ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('report')}
+                      className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
+                    >
+                      <Flame className="w-4 h-4" />
+                      <span>{t.reportSmokeBtn}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setDialNumber({ num: '130', label: 'CONAF' })}
+                      className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
+                    >
+                      <Phone className="w-4 h-4" />
+                      <span>{language === 'es' ? '¿Ves humo? Avisa al 130 CONAF' : 'See smoke? Call CONAF 130'}</span>
+                    </button>
+                  )}
                 </div>
+
+                {canDo(user.role, 'stay_info') && (
+                  <section
+                    data-testid="visitor-stay"
+                    className="rounded-xl border border-violet-200 dark:border-violet-900/60 bg-violet-50/70 dark:bg-violet-950/30 p-3.5 space-y-2"
+                  >
+                    <h3 className="text-xs font-bold text-violet-900 dark:text-violet-200">
+                      {language === 'es' ? 'Mi estadía' : 'My stay'}
+                    </h3>
+                    <dl className="text-xs space-y-1 text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between gap-2">
+                        <dt>{language === 'es' ? 'Comuna visitada' : 'Visited commune'}</dt>
+                        <dd className="font-semibold">{commune.name}</dd>
+                      </div>
+                      {user.stayUntil && (
+                        <div className="flex justify-between gap-2">
+                          <dt>{language === 'es' ? 'Hasta' : 'Until'}</dt>
+                          <dd className="font-mono font-semibold">{user.stayUntil}</dd>
+                        </div>
+                      )}
+                      <div className="flex justify-between gap-2">
+                        <dt>{language === 'es' ? 'Mapa offline' : 'Offline map'}</dt>
+                        <dd className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          {language === 'es' ? 'Descargado ✓' : 'Downloaded ✓'}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt>{language === 'es' ? 'Zona segura' : 'Safe zone'}</dt>
+                        <dd className="font-semibold text-right">{commune.safeZones[0]?.label}</dd>
+                      </div>
+                    </dl>
+                    {language === 'es' && (
+                      <button
+                        type="button"
+                        onClick={() => onChangeLanguage('en')}
+                        className="text-[11px] font-semibold text-violet-800 dark:text-violet-300 underline"
+                      >
+                        Switch to English
+                      </button>
+                    )}
+                  </section>
+                )}
+
+                {canDo(user.role, 'household_conditions') && (
+                  <section
+                    data-testid="household-summary"
+                    className="rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 p-3.5 space-y-1.5"
+                  >
+                    <h3 className="text-xs font-bold text-sky-900 dark:text-sky-200">
+                      {language === 'es' ? 'Mi hogar (informado a Bomberos)' : 'My household (shared with firefighters)'}
+                    </h3>
+                    <p className="text-xs text-slate-700 dark:text-slate-300">
+                      {[
+                        user.riskConditions.reducedMobility && t.reducedMobility,
+                        user.riskConditions.elderly && t.elderly,
+                        user.riskConditions.pets && t.pets,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') ||
+                        (language === 'es' ? 'Sin condiciones críticas registradas' : 'No critical conditions registered')}
+                    </p>
+                  </section>
+                )}
+
+                <RoleActionsCard role={user.role} language={language} />
 
                 {/* Weather 30-30-30 Rule */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
@@ -800,7 +930,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               </div>
             )}
 
-            {activeTab === 'report' && (
+            {activeTab === 'report' && canDo(user.role, 'report_smoke') && (
               <div className="space-y-4">
                 {reportToast && (
                   <div className="p-3 rounded-xl bg-[#113224] text-white text-xs font-medium">
@@ -879,9 +1009,13 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                   </button>
                 </form>
 
-                {/* HU-07: Bluetooth Mesh Offline Community Relay */}
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                {/* HU-07: Bluetooth Mesh Offline Community Relay (Sprint 2, vista previa) */}
+                {canDo(user.role, 'neighbor_mesh') && (
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 space-y-3">
                   <div>
+                    <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400">
+                      HU-07 · Sprint 2 · {language === 'es' ? 'vista previa' : 'preview'}
+                    </span>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <Radio className="w-4 h-4 text-sky-600" />
                       <span>{t.meshTitle}</span>
@@ -936,6 +1070,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             )}
 
@@ -1057,7 +1192,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
       {user && user.tutorialCompleted && (
         <nav
           aria-label="Navegación móvil"
-          className="shrink-0 grid grid-cols-5 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md"
+          className={`shrink-0 grid ${canDo(user.role, 'report_smoke') ? 'grid-cols-5' : 'grid-cols-4'} border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md`}
         >
           {(
             [
@@ -1067,7 +1202,9 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               { id: 'report', label: t.tabReport, Icon: Flame },
               { id: 'settings', label: t.tabSettings, Icon: Settings },
             ] as const
-          ).map(({ id, label, Icon }) => {
+          )
+            .filter(({ id }) => id !== 'report' || canDo(user.role, 'report_smoke'))
+            .map(({ id, label, Icon }) => {
             const active = activeTab === id;
             return (
               <button
