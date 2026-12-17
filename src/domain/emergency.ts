@@ -58,6 +58,36 @@ export function isLastStep(steps: EscapeStep[], currentStep: number): boolean {
   return currentStep >= steps.length - 1;
 }
 
+/** Zona segura donde termina la ruta (la más cercana al último punto). */
+export function routeSafeZone(commune: CommuneData) {
+  const end = commune.escapeRoute[commune.escapeRoute.length - 1];
+  return [...commune.safeZones].sort(
+    (a, b) => Math.hypot(a.x - end.x, a.y - end.y) - Math.hypot(b.x - end.x, b.y - end.y)
+  )[0];
+}
+
+/** HU-03 CA4: mensaje para avisar a la familia que la persona está a salvo. */
+export function familySafeMessage(params: {
+  name: string;
+  commune: CommuneData;
+  time: string;
+  language: 'es' | 'en';
+}): string {
+  const zone = routeSafeZone(params.commune)?.label ?? params.commune.name;
+  return params.language === 'es'
+    ? `Estoy a salvo en ${zone} (${params.commune.name}) a las ${params.time}. Aviso enviado desde V.I.D.A. — ${params.name}`
+    : `I am safe at ${zone} (${params.commune.name}) at ${params.time}. Sent from V.I.D.A. — ${params.name}`;
+}
+
+/** Enlaces que abren WhatsApp o la app de SMS con el mensaje ya escrito. */
+export function familyShareLinks(message: string) {
+  const text = encodeURIComponent(message);
+  return {
+    whatsapp: `https://wa.me/?text=${text}`,
+    sms: `sms:?&body=${text}`,
+  };
+}
+
 // ---------- HU-04 · Reporte ciudadano ----------
 
 export function normalizeAzimuth(deg: number): number {

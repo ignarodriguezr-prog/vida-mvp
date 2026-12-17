@@ -70,14 +70,14 @@ describe('Panel de verificación durante la demo', () => {
   it('se marca solo al usar la app con el perfil visitante', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('0/24');
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('0/26');
 
     await user.click(screen.getByRole('button', { name: 'Demo Visitante' }));
     await user.click(screen.getByRole('button', { name: /Avisa al 130 CONAF/ }));
 
     const panel = screen.getByTestId('acceptance-checklist');
     // registro + llamada de emergencia + aviso por teléfono
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('3/24');
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('3/26');
     expect(within(panel).getAllByLabelText('visitor ok')).toHaveLength(3);
     expect(within(panel).queryAllByLabelText('resident ok')).toHaveLength(0);
   });
@@ -109,6 +109,7 @@ describe('Guion de demostración completo (docs/GUION_DEMO.md)', () => {
       await user.click(screen.getByRole('button', { name: 'Siguiente tramo' }));
     }
     await user.click(screen.getByRole('button', { name: /Estoy a salvo/ }));
+    await user.click(screen.getByRole('link', { name: 'Avisar por WhatsApp' }));
     await user.click(screen.getAllByRole('button', { name: 'Desactivar Alerta' })[0]);
     // HU-05
     await user.click(within(nav()).getByRole('button', { name: /Guía/ }));
@@ -123,11 +124,11 @@ describe('Guion de demostración completo (docs/GUION_DEMO.md)', () => {
     await user.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0]);
   }
 
-  it('demuestra los 24 criterios con ambos perfiles', async () => {
+  it('demuestra los 26 criterios con ambos perfiles', async () => {
     const user = userEvent.setup();
     render(<App />);
     await demoProfile(user, 'Visitante');
     await demoProfile(user, 'Residente');
-    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('24/24');
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('26/26');
   });
 });

@@ -12,6 +12,7 @@ export type DemoEvent =
   | 'siren_muted'
   | 'route_viewed'
   | 'safe_confirmed'
+  | 'family_notified'
   | 'report_sent'
   | 'phone_report'
   | 'guide_opened'
@@ -64,6 +65,7 @@ export const SPRINT1_CHECKS: StoryCheck[] = [
     criteria: [
       { id: '03-1', es: 'Abre el mapa con distancia y tiempo', en: 'Opens map with distance and time', event: 'route_viewed', roles: BOTH },
       { id: '03-2', es: 'Llega y marca "Estoy a salvo"', en: 'Arrives and marks "I am safe"', event: 'safe_confirmed', roles: BOTH },
+      { id: '03-3', es: 'Avisa a su familia que está a salvo', en: 'Tells family they are safe', event: 'family_notified', roles: BOTH },
     ],
   },
   {

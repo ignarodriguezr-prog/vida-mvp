@@ -19,9 +19,9 @@ Cuando hay un incendio grave (nivel 3), la app muestra una **pantalla roja con s
 
 > Los datos de incendios, mapas, GPS y sensores son **simulados**. La lógica y la interfaz son reales.
 
-| Visitante | Alerta nivel 3 | Residente (24/24 criterios) |
+| Visitante | Alerta nivel 3 | A salvo: aviso a la familia |
 | --- | --- | --- |
-| ![Visitante](docs/capturas/visitante.png) | ![Alerta](docs/capturas/alerta-nivel-3.png) | ![Residente](docs/capturas/residente-24-de-24.png) |
+| ![Visitante](docs/capturas/visitante.png) | ![Alerta](docs/capturas/alerta-nivel-3.png) | ![Aviso a la familia](docs/capturas/aviso-familia.png) |
 
 ## Los dos perfiles del MVP
 
@@ -32,6 +32,7 @@ Cuando hay un incendio grave (nivel 3), la app muestra una **pantalla roja con s
 | Ver "Mi estadía" (fecha, mapa offline descargado, zona segura) | — | ✅ | HU-01 |
 | Recibir alerta crítica con sirena y vibración | ✅ | ✅ | HU-02 |
 | Seguir la ruta de escape hasta "Estoy a salvo" | ✅ | ✅ | HU-03 |
+| Avisar a su familia por WhatsApp o SMS que está a salvo | ✅ | ✅ | HU-03 |
 | Enviar reporte de humo con dirección (azimut) y foto | ✅ | — (llama al 130) | HU-04 |
 | Guía en 4 fases y llamadas a 130, 131, 132 y 133 | ✅ | ✅ | HU-05 |
 | Cambiar idioma, tema y comuna | ✅ | ✅ | HU-06 |
@@ -49,7 +50,7 @@ git clone https://github.com/ignarodriguezr-prog/vida-mvp.git
 cd vida-mvp
 npm install
 npm run dev        # abre http://localhost:3000
-npm test           # ejecuta las 53 pruebas automáticas
+npm test           # ejecuta las 57 pruebas automáticas
 npm run build      # genera la versión de producción en dist/
 ```
 
@@ -59,14 +60,14 @@ Guion paso a paso para la demostración: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.
 
 ## Pruebas
 
-**53 pruebas, 53 aprobadas** (Vitest + Testing Library). GitHub Actions las vuelve a ejecutar en cada `push` (`.github/workflows/pruebas.yml`). Detalle por historia en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
+**57 pruebas, 57 aprobadas** (Vitest + Testing Library). GitHub Actions las vuelve a ejecutar en cada `push` (`.github/workflows/pruebas.yml`). Detalle por historia en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 
 | Historia | Pruebas |
 | --- | :---: |
 | HU-01 Registro, comuna y rol | 14 |
 | HU-02 Alerta crítica | 5 |
 | HU-02 + HU-03 flujo alerta → ruta → "Estoy a salvo" | 1 |
-| HU-03 Mapa y ruta de escape | 4 |
+| HU-03 Mapa, ruta de escape y aviso a la familia | 8 |
 | HU-04 Reporte ciudadano | 5 |
 | HU-05 Guía y números de emergencia | 3 |
 | HU-06 Idioma, tema y zona | 3 |

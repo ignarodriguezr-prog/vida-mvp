@@ -349,7 +349,7 @@ export default function App() {
       user?.name ?? 'Ciudadano',
       `Reporte ciudadano enviado (azimut ${azimuthDeg}°${hasPhoto ? ', con foto' : ''}).`,
       `Citizen report submitted (azimuth ${azimuthDeg}°${hasPhoto ? ', photo attached' : ''}).`,
-      offlineMode ? 'BLE Mesh / SAE' : 'App Móvil'
+      offlineMode ? 'SAE' : 'App Móvil'
     );
   };
 

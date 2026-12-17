@@ -4,7 +4,10 @@ import { UserProfile } from '../types/vida';
 import {
   buildCitizenReport,
   EMERGENCY_NUMBERS,
+  familySafeMessage,
+  familyShareLinks,
   isLastStep,
+  routeSafeZone,
   isRule303030,
   normalizeAzimuth,
   remainingMeters,
@@ -81,6 +84,34 @@ describe('HU-03 · Mapa y ruta de escape offline', () => {
       expect(c.safeZones.length, c.name).toBeGreaterThanOrEqual(1);
       expect(c.escapeRoute.length).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('HU-03 · CA4: avisar a la familia que estoy a salvo', () => {
+  const commune = COMMUNES.valparaiso;
+
+  it('usa la zona segura donde termina la ruta', () => {
+    expect(routeSafeZone(commune)?.label).toContain('Muelle Barón');
+  });
+
+  it('arma un mensaje con nombre, zona segura, comuna y hora', () => {
+    const msg = familySafeMessage({ name: 'Camila Rojas', commune, time: '19:40', language: 'es' });
+    expect(msg).toContain('Estoy a salvo');
+    expect(msg).toContain('Muelle Barón');
+    expect(msg).toContain('Valparaíso');
+    expect(msg).toContain('19:40');
+    expect(msg).toContain('Camila Rojas');
+  });
+
+  it('tiene versión en inglés para el visitante extranjero', () => {
+    const msg = familySafeMessage({ name: 'John Smith', commune, time: '19:40', language: 'en' });
+    expect(msg.startsWith('I am safe')).toBe(true);
+  });
+
+  it('genera enlaces de WhatsApp y SMS con el mensaje ya escrito', () => {
+    const links = familyShareLinks('Estoy a salvo');
+    expect(links.whatsapp).toBe('https://wa.me/?text=Estoy%20a%20salvo');
+    expect(links.sms).toBe('sms:?&body=Estoy%20a%20salvo');
   });
 });
 

@@ -10,7 +10,7 @@ describe('Panel de criterios de aceptación del Sprint 1', () => {
     const { done, total } = summarize(EMPTY_PROGRESS);
     expect(done).toBe(0);
     // 12 criterios para ambos perfiles + 2 criterios de un solo perfil (HU-04)
-    expect(total).toBe(24);
+    expect(total).toBe(26);
   });
 
   it('un evento marca el criterio solo para el perfil que lo hizo', () => {

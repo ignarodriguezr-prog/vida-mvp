@@ -54,6 +54,8 @@ import {
   remainingMeters as calcRemainingMeters,
   shouldShowCriticalAlert,
   vehicleEtaMinutes,
+  familySafeMessage,
+  familyShareLinks,
 } from '../domain/emergency';
 
 type PhoneTab = 'home' | 'map' | 'guide' | 'report' | 'settings';
@@ -607,7 +609,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                       {commune.name}
                     </h2>
                     <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                      {commune.id} · {offlineMode ? 'SAE/Mesh' : 'GPS Activo'}
+                      {commune.id} · {offlineMode ? 'SAE' : 'GPS Activo'}
                     </span>
                   </div>
 
@@ -850,6 +852,40 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                       <p className="text-xs text-slate-600 dark:text-slate-400">
                         {t.safeConfirmedBody}
                       </p>
+                      {(() => {
+                        const msg = familySafeMessage({
+                          name: user.name,
+                          commune,
+                          time: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }),
+                          language,
+                        });
+                        const links = familyShareLinks(msg);
+                        return (
+                          <div className="space-y-2 pt-1" data-testid="family-notice">
+                            <p className="text-[11px] text-left rounded-lg bg-slate-50 dark:bg-slate-800/70 p-2 text-slate-700 dark:text-slate-300">
+                              {msg}
+                            </p>
+                            <div className="grid grid-cols-2 gap-2">
+                              <a
+                                href={links.whatsapp}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => onDemoEvent('family_notified')}
+                                className="py-2.5 px-2 rounded-xl bg-[#1F8F4E] hover:bg-[#187A42] text-white text-xs font-semibold min-h-[44px] flex items-center justify-center"
+                              >
+                                {language === 'es' ? 'Avisar por WhatsApp' : 'Notify via WhatsApp'}
+                              </a>
+                              <a
+                                href={links.sms}
+                                onClick={() => onDemoEvent('family_notified')}
+                                className="py-2.5 px-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 min-h-[44px] flex items-center justify-center"
+                              >
+                                {language === 'es' ? 'Avisar por SMS' : 'Notify via SMS'}
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={() => {

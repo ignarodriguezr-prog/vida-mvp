@@ -6,7 +6,7 @@ Herramientas: **Vitest 5** + **Testing Library** sobre **jsdom**. Comando: `npm 
 
 | Fecha | Archivos | Pruebas | Aprobadas | Fallidas |
 | --- | :---: | :---: | :---: | :---: |
-| 17/12/2026 | 7 | 53 | 53 | 0 |
+| 17/12/2026 | 7 | 57 | 57 | 0 |
 
 Tipos de prueba:
 
@@ -39,7 +39,7 @@ Tipos de prueba:
 
 | Resultado | Prueba |
 | :---: | --- |
-| ✅ | demuestra los 24 criterios con ambos perfiles |
+| ✅ | demuestra los 26 criterios con ambos perfiles |
 
 ### Perfiles en la app: residente y visitante
 `src/components/Roles.test.tsx`
@@ -72,6 +72,16 @@ Tipos de prueba:
 | ✅ | CA3: estima el tiempo en vehículo (mínimo 2 minutos) |
 | ✅ | CA3: habilita "Estoy a salvo" solo en el último paso |
 | ✅ | CA1: las 6 comunas tienen ruta con pasos, distancias y zona segura |
+
+### HU-03 · CA4: avisar a la familia que estoy a salvo
+`src/domain/emergency.test.ts`
+
+| Resultado | Prueba |
+| :---: | --- |
+| ✅ | usa la zona segura donde termina la ruta |
+| ✅ | arma un mensaje con nombre, zona segura, comuna y hora |
+| ✅ | tiene versión en inglés para el visitante extranjero |
+| ✅ | genera enlaces de WhatsApp y SMS con el mensaje ya escrito |
 
 ### HU-04 · Reporte ciudadano
 `src/domain/emergency.test.ts`
@@ -149,4 +159,4 @@ Tipos de prueba:
 
 ## Prueba manual
 
-Se ejecutó el guion de `docs/GUION_DEMO.md` en Chromium de escritorio (1280 px) sobre la versión compilada (`npm run build`). El panel de criterios de aceptación terminó en **24/24** con ambos perfiles.
+Se ejecutó el guion de `docs/GUION_DEMO.md` en Chromium de escritorio (1280 px) sobre la versión compilada (`npm run build`). El panel de criterios de aceptación terminó en **26/26** con ambos perfiles.
