@@ -1,0 +1,1327 @@
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  BellOff,
+  BellRing,
+  Camera,
+  CheckCircle2,
+  Compass,
+  Flame,
+  Home,
+  LogOut,
+  Map as MapIcon,
+  Maximize2,
+  Minimize2,
+  Phone,
+  Radio,
+  Send,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Wifi,
+  WifiOff,
+  BookOpen,
+} from 'lucide-react';
+import { COMMUNE_LIST } from '../data/communes';
+import { TRANSLATIONS } from '../data/i18n';
+import {
+  AlertLevel,
+  CitizenRole,
+  CommuneData,
+  CommuneId,
+  Language,
+  MapLayerVisibility,
+  MeshMessage,
+  PendingValidationItem,
+  RiskConditions,
+  ThemeMode,
+  ThermalTower,
+  UserProfile,
+} from '../types/vida';
+import { CommuneMap } from './CommuneMap';
+import { GuidePictograms } from './GuidePictograms';
+
+type PhoneTab = 'home' | 'map' | 'guide' | 'report' | 'settings';
+
+interface PhoneViewProps {
+  user: UserProfile | null;
+  onLogin: (profile: UserProfile) => void;
+  onLogout: () => void;
+  onUpdateUser: (patch: Partial<UserProfile>) => void;
+  commune: CommuneData;
+  towers: ThermalTower[];
+  alertLevel: AlertLevel;
+  alertSince: string;
+  fireSpreadFactor: number;
+  alertDismissed: boolean;
+  onDismissAlert: () => void;
+  onReopenAlert: () => void;
+  sirenMuted: boolean;
+  onToggleSiren: () => void;
+  offlineMode: boolean;
+  onToggleOffline: () => void;
+  language: Language;
+  onChangeLanguage: (lang: Language) => void;
+  theme: ThemeMode;
+  onChangeTheme: (t: ThemeMode) => void;
+  onChangeCommune: (c: CommuneId) => void;
+  layers: MapLayerVisibility;
+  onToggleLayer: (key: keyof MapLayerVisibility) => void;
+  pendingItems: PendingValidationItem[];
+  onSubmitReport: (azimuthDeg: number, note: string, hasPhoto: boolean) => void;
+  meshMessages: MeshMessage[];
+  onSendMesh: (statusType: 'safe' | 'blocked' | 'help', customText?: string) => void;
+  onSimulateAlert: () => void;
+  onClearAlert: () => void;
+}
+
+export const PhoneView: React.FC<PhoneViewProps> = ({
+  user,
+  onLogin,
+  onLogout,
+  onUpdateUser,
+  commune,
+  towers,
+  alertLevel,
+  alertSince,
+  fireSpreadFactor,
+  alertDismissed,
+  onDismissAlert,
+  onReopenAlert,
+  sirenMuted,
+  onToggleSiren,
+  offlineMode,
+  onToggleOffline,
+  language,
+  onChangeLanguage,
+  theme,
+  onChangeTheme,
+  onChangeCommune,
+  layers,
+  onToggleLayer,
+  pendingItems,
+  onSubmitReport,
+  meshMessages,
+  onSendMesh,
+  onSimulateAlert,
+  onClearAlert,
+}) => {
+  const t = TRANSLATIONS[language];
+  const [activeTab, setActiveTab] = useState<PhoneTab>('home');
+  const [phoneExpanded, setPhoneExpanded] = useState(false);
+
+  // Auth form state
+  const [authRole, setAuthRole] = useState<CitizenRole>('resident');
+  const [name, setName] = useState('Camila Rojas');
+  const [rut, setRut] = useState('18.765.432-7');
+  const [email, setEmail] = useState('visitor@ejemplo.cl');
+  const [password, setPassword] = useState('Vida2026!');
+  const [selectedCommune, setSelectedCommune] = useState<CommuneId>(commune.key);
+  const [risk, setRisk] = useState<RiskConditions>({
+    reducedMobility: false,
+    elderly: true,
+    pets: false,
+  });
+  const [authError, setAuthError] = useState('');
+
+  // Onboarding tutorial state
+  const [tutorialIdx, setTutorialIdx] = useState(0);
+
+  // Map evacuation step state
+  const [escapeStepIdx, setEscapeStepIdx] = useState(0);
+  const [arrivedSafe, setArrivedSafe] = useState(false);
+  const [mapFullscreen, setMapFullscreen] = useState(false);
+
+  // Citizen Report form state
+  const [azimuthDeg, setAzimuthDeg] = useState(45);
+  const [reportNote, setReportNote] = useState('');
+  const [hasPhoto, setHasPhoto] = useState(false);
+  const [reportToast, setReportToast] = useState('');
+
+  // Emergency call dialer modal
+  const [dialNumber, setDialNumber] = useState<{ num: string; label: string } | null>(null);
+
+  const is303030 =
+    commune.weather.tempC >= 30 &&
+    commune.weather.humidityPct <= 30 &&
+    commune.weather.windKmh >= 30;
+
+  const isValidChileanRut = (rawRut: string): boolean => {
+    const clean = rawRut.replace(/\./g, '').replace(/-/g, '').toUpperCase().trim();
+    if (!/^\d{7,8}[0-9K]$/.test(clean)) return false;
+    const body = clean.slice(0, -1);
+    const dv = clean.slice(-1);
+    let sum = 0;
+    let mul = 2;
+    for (let i = body.length - 1; i >= 0; i--) {
+      sum += Number(body[i]) * mul;
+      mul = mul === 7 ? 2 : mul + 1;
+    }
+    const rem = 11 - (sum % 11);
+    const expected = rem === 11 ? '0' : rem === 10 ? 'K' : String(rem);
+    return dv === expected;
+  };
+
+  const handleAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setAuthError(language === 'es' ? 'Ingresa tu nombre completo.' : 'Enter your full name.');
+      return;
+    }
+    if (authRole === 'resident') {
+      if (!isValidChileanRut(rut)) {
+        setAuthError(
+          language === 'es'
+            ? 'Ingresa un RUT chileno válido (ej. 18.765.432-7).'
+            : 'Enter a valid Chilean RUT (e.g. 18.765.432-7).'
+        );
+        return;
+      }
+    } else if (!email.includes('@')) {
+      setAuthError(language === 'es' ? 'Ingresa un correo válido.' : 'Enter a valid email.');
+      return;
+    }
+    if (password.length < 8) {
+      setAuthError(
+        language === 'es'
+          ? 'La contraseña debe tener al menos 8 caracteres.'
+          : 'Password must be at least 8 characters.'
+      );
+      return;
+    }
+    setAuthError('');
+    onChangeCommune(selectedCommune);
+    onLogin({
+      name: name.trim(),
+      rut: authRole === 'resident' ? rut.trim() : undefined,
+      email: authRole === 'visitor' ? email.trim() : undefined,
+      role: authRole,
+      authMethod: authRole === 'resident' ? 'claveunica' : 'email',
+      commune: selectedCommune,
+      riskConditions: risk,
+      tutorialCompleted: false,
+      certified: false,
+    });
+  };
+
+  const handleQuickDemo = () => {
+    onChangeCommune(selectedCommune);
+    onLogin({
+      name: 'Camila Rojas',
+      rut: '18.765.432-7',
+      role: 'resident',
+      authMethod: 'claveunica',
+      commune: selectedCommune,
+      riskConditions: { reducedMobility: false, elderly: true, pets: true },
+      tutorialCompleted: true,
+      certified: true,
+    });
+  };
+
+  const handleSendCitizenReport = (e: React.FormEvent) => {
+    e.preventDefault();
+    const note =
+      reportNote.trim() ||
+      (language === 'es'
+        ? `Columna de humo visible hacia azimut ${azimuthDeg}°`
+        : `Visible smoke plume toward azimuth ${azimuthDeg}°`);
+    onSubmitReport(azimuthDeg, note, hasPhoto);
+    setReportNote('');
+    setHasPhoto(false);
+    setReportToast(
+      language === 'es'
+        ? `Reporte registrado en ${commune.name}. Si hay peligro, llama al 132.`
+        : `Report logged in ${commune.name}. If in danger, call 132.`
+    );
+    window.setTimeout(() => setReportToast(''), 4500);
+  };
+
+  const remainingMeters = commune.escapeSteps
+    .slice(escapeStepIdx)
+    .reduce((acc, s) => acc + s.distanceMeters, 0);
+  const vehicleEtaMin = Math.max(2, Math.ceil(remainingMeters / 380));
+
+  const showCriticalOverlay = Boolean(user && user.tutorialCompleted && alertLevel === 3 && !alertDismissed);
+
+  const TUTORIAL_SLIDES = [
+    {
+      titleEs: 'Alertamiento sin internet (SAE + FM/RDS)',
+      titleEn: 'Offline-Resilient Alerts (SAE + FM/RDS)',
+      bodyEs:
+        'Ante un incendio Nivel 3 cercano, V.I.D.A. activa alerta crítica de pantalla completa y sirena sonora incluso sin red móvil o Wi-Fi.',
+      bodyEn:
+        'When a Level 3 wildfire threatens your area, V.I.D.A. triggers a full-screen critical alert and siren even without cellular data.',
+    },
+    {
+      titleEs: 'Mapa vectorial offline y ruta guiada',
+      titleEn: 'Offline Vector Map & Guided Escape',
+      bodyEs:
+        'Tu comuna ya tiene el mapa pre-descargado con torres térmicas, cuarteles de Bomberos y rutas dinámicas hacia Zonas Seguras.',
+      bodyEn:
+        'Your commune map is pre-cached with thermal towers, fire stations, and dynamic escape routes to Safe Zones.',
+    },
+    {
+      titleEs: 'Reporte rápido y Red Vecinal Mesh',
+      titleEn: 'Rapid Reporting & Bluetooth Mesh',
+      bodyEs:
+        'Reporta humo indicando dirección visual (azimut) o envía mensajes cortos "Estoy a salvo" vía Bluetooth Mesh a vecinos cercanos.',
+      bodyEn:
+        'Report smoke with visual bearing (azimuth) or broadcast "I am safe" via Bluetooth Mesh to nearby phones.',
+    },
+  ];
+
+  // Inner phone viewport content
+  const phoneScreenContent = (
+    <div className="relative flex flex-col w-full h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
+      {/* Persistent Phone Top App Bar */}
+      <div className="shrink-0 bg-[#113224] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-sm font-bold tracking-tight leading-none">V.I.D.A.</div>
+          <div className="text-[11px] text-emerald-100/90 truncate mt-0.5">
+            {user
+              ? `${user.name} · ${user.role === 'resident' ? (language === 'es' ? 'Residente' : 'Resident') : (language === 'es' ? 'Visitante' : 'Visitor')}`
+              : language === 'es'
+              ? 'Acceso ciudadano'
+              : 'Citizen access'}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleOffline}
+            className={`px-2 py-1 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+              offlineMode
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-emerald-700/90 text-white hover:bg-emerald-700'
+            }`}
+            title={offlineMode ? t.offline : t.online}
+          >
+            {offlineMode ? <WifiOff className="w-3 h-3" /> : <Wifi className="w-3 h-3" />}
+            <span>{offlineMode ? 'Offline' : t.online}</span>
+          </button>
+          {user && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="px-2 py-1 rounded bg-white/15 hover:bg-white/25 text-[11px] font-medium transition-colors"
+              aria-label={t.logout}
+            >
+              {t.logout}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Screen Body */}
+      <div className="flex-1 overflow-y-auto vida-scroll p-3.5 space-y-3.5">
+        {!user ? (
+          /* HU-01: Auth & Risk Profile */
+          <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+            <div className="space-y-1 pt-1">
+              <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                {t.welcomeTitle}
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {t.welcomeSubtitle}
+              </p>
+            </div>
+
+            {/* Role Toggle */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => setAuthRole('resident')}
+                className={`py-2 px-2 rounded-lg text-xs font-semibold transition-colors min-h-[40px] ${
+                  authRole === 'resident'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                {t.authResident}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthRole('visitor')}
+                className={`py-2 px-2 rounded-lg text-xs font-semibold transition-colors min-h-[40px] ${
+                  authRole === 'visitor'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                {t.authVisitor}
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  {t.fullName}
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                />
+              </div>
+
+              {authRole === 'resident' ? (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    {t.rut}
+                  </label>
+                  <input
+                    type="text"
+                    value={rut}
+                    onChange={(e) => setRut(e.target.value)}
+                    placeholder="18.765.432-7"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0F69B4]"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    {t.email}
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  {authRole === 'resident' ? t.claveUnicaPass : t.password}
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  {t.commune}
+                </label>
+                <select
+                  value={selectedCommune}
+                  onChange={(e) => setSelectedCommune(e.target.value as CommuneId)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                >
+                  {COMMUNE_LIST.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.name} ({c.region})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-1 space-y-1.5">
+                <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t.riskProfileLabel}
+                </span>
+                {(
+                  [
+                    { key: 'reducedMobility', label: t.reducedMobility },
+                    { key: 'elderly', label: t.elderly },
+                    { key: 'pets', label: t.pets },
+                  ] as const
+                ).map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer py-0.5"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={risk[item.key]}
+                      onChange={(e) =>
+                        setRisk((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                      }
+                      className="w-4 h-4 rounded text-emerald-700"
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {authError && (
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">{authError}</p>
+            )}
+
+            <button
+              type="submit"
+              className={`w-full py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors min-h-[44px] ${
+                authRole === 'resident'
+                  ? 'bg-[#0F69B4] hover:bg-[#0C5593]'
+                  : 'bg-[#113224] hover:bg-[#184733]'
+              }`}
+            >
+              {authRole === 'resident' ? t.enterClaveUnica : t.enterApp}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleQuickDemo}
+              className="w-full py-2 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors min-h-[40px]"
+            >
+              {t.quickDemo}
+            </button>
+          </form>
+        ) : !user.tutorialCompleted ? (
+          /* RF-02: Mandatory Non-Skippable Onboarding Tutorial */
+          <div className="flex flex-col justify-between min-h-full py-2 space-y-4">
+            <div className="space-y-4">
+              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                {t.tutorialTitle} · {t.tutorialStep} {tutorialIdx + 1} / {TUTORIAL_SLIDES.length}
+              </div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-800 dark:text-emerald-300">
+                  {tutorialIdx === 0 ? (
+                    <ShieldAlert className="w-6 h-6" />
+                  ) : tutorialIdx === 1 ? (
+                    <MapIcon className="w-6 h-6" />
+                  ) : (
+                    <Radio className="w-6 h-6" />
+                  )}
+                </div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {language === 'es'
+                    ? TUTORIAL_SLIDES[tutorialIdx].titleEs
+                    : TUTORIAL_SLIDES[tutorialIdx].titleEn}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {language === 'es'
+                    ? TUTORIAL_SLIDES[tutorialIdx].bodyEs
+                    : TUTORIAL_SLIDES[tutorialIdx].bodyEn}
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-1.5">
+                {TUTORIAL_SLIDES.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === tutorialIdx
+                        ? 'w-6 bg-emerald-700 dark:bg-emerald-400'
+                        : 'w-2 bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (tutorialIdx < TUTORIAL_SLIDES.length - 1) {
+                  setTutorialIdx((i) => i + 1);
+                } else {
+                  onUpdateUser({ tutorialCompleted: true });
+                }
+              }}
+              className="w-full py-3 px-4 rounded-xl bg-[#113224] hover:bg-[#184733] text-white text-sm font-semibold transition-colors min-h-[44px]"
+            >
+              {tutorialIdx < TUTORIAL_SLIDES.length - 1 ? t.next : t.finishTutorial}
+            </button>
+          </div>
+        ) : (
+          /* Authenticated Citizen Workspace */
+          <>
+            {activeTab === 'home' && (
+              <div className="space-y-3.5">
+                {/* Commune & Live Alert Status */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      {commune.name}
+                    </h2>
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                      {commune.id} · {offlineMode ? 'SAE/Mesh' : 'GPS Activo'}
+                    </span>
+                  </div>
+
+                  {alertLevel === 0 ? (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-700 text-white text-xs font-semibold">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{t.noActiveFires}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-red-600 text-white">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span className="text-xs font-bold truncate">
+                          {t.fireLevelIn} {alertLevel} · {t.activeAlertBanner}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => (alertLevel === 3 ? onReopenAlert() : setActiveTab('map'))}
+                        className="shrink-0 px-2.5 py-1 rounded bg-white text-red-700 text-[11px] font-bold"
+                      >
+                        {language === 'es' ? 'Ver' : 'View'}
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('report')}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
+                  >
+                    <Flame className="w-4 h-4" />
+                    <span>{t.reportSmokeBtn}</span>
+                  </button>
+                </div>
+
+                {/* Weather 30-30-30 Rule */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {t.weatherTitle}
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      {commune.weather.windDir}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-2 text-center">
+                      <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                        {commune.weather.tempC} °C
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t.temperature}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-2 text-center">
+                      <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                        {commune.weather.humidityPct} %
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t.humidity}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-2 text-center">
+                      <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                        {commune.weather.windKmh} km/h
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t.wind}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold ${
+                      is303030
+                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
+                        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300'
+                    }`}
+                  >
+                    <span>{is303030 ? t.critical303030 : t.nominalWeather}</span>
+                  </div>
+                </div>
+
+                {/* Fire Stations & Direct Emergency Calls */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    {t.firefightersTitle}
+                  </h3>
+                  <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    {commune.fireStations.map((fs) => (
+                      <div
+                        key={fs.id}
+                        className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800 last:border-0"
+                      >
+                        <span className="font-medium truncate">
+                          {fs.id} · {fs.name}
+                        </span>
+                        <span className="font-mono text-slate-600 dark:text-slate-400 shrink-0 tabular-nums">
+                          {fs.etaMinutes} {t.min}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {[
+                      { num: '130', label: 'CONAF' },
+                      { num: '131', label: 'SAMU' },
+                      { num: '132', label: language === 'es' ? 'Bomberos' : 'Fire Dept' },
+                      { num: '133', label: 'Carabineros' },
+                    ].map((em) => (
+                      <button
+                        key={em.num}
+                        type="button"
+                        onClick={() => setDialNumber(em)}
+                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors min-h-[42px]"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                        <span className="font-mono">{em.num}</span>
+                        <span>{em.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'map' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                    {commune.name}
+                  </h2>
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                    {offlineMode ? 'Vector Offline' : 'Live Telemetry'}
+                  </span>
+                </div>
+
+                <CommuneMap
+                  commune={commune}
+                  towers={towers}
+                  alertLevel={alertLevel}
+                  fireSpreadFactor={fireSpreadFactor}
+                  layers={layers}
+                  onToggleLayer={onToggleLayer}
+                  language={language}
+                  activeStepIndex={escapeStepIdx}
+                  pendingItems={pendingItems}
+                  compact={!mapFullscreen}
+                  isFullscreen={mapFullscreen}
+                  onFullscreenToggle={() => setMapFullscreen((v) => !v)}
+                />
+
+                {/* Guided Escape Route HUD (HU-03) */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+                  {arrivedSafe ? (
+                    <div className="space-y-2 text-center py-2">
+                      <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {t.safeConfirmedTitle}
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        {t.safeConfirmedBody}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setArrivedSafe(false);
+                          setEscapeStepIdx(0);
+                        }}
+                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 underline"
+                      >
+                        {language === 'es' ? 'Reiniciar ruta guiada' : 'Reset guided route'}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+                          <div className="text-slate-500 dark:text-slate-400">
+                            {t.remainingDist}
+                          </div>
+                          <div className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                            {(remainingMeters / 1000).toFixed(2)} km
+                          </div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+                          <div className="text-slate-500 dark:text-slate-400">{t.vehicleEta}</div>
+                          <div className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                            {vehicleEtaMin} {t.min}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-xs space-y-1">
+                        <div className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          {language === 'es'
+                            ? `Paso ${escapeStepIdx + 1} de ${commune.escapeSteps.length}`
+                            : `Step ${escapeStepIdx + 1} of ${commune.escapeSteps.length}`}
+                        </div>
+                        <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                          {language === 'es'
+                            ? commune.escapeSteps[escapeStepIdx]?.instructionEs
+                            : commune.escapeSteps[escapeStepIdx]?.instructionEn}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {escapeStepIdx < commune.escapeSteps.length - 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => setEscapeStepIdx((i) => i + 1)}
+                            className="flex-1 py-2.5 px-3 rounded-xl bg-[#113224] hover:bg-[#184733] text-white text-xs font-semibold transition-colors min-h-[44px]"
+                          >
+                            {t.nextStep}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setArrivedSafe(true);
+                              onSendMesh('safe');
+                            }}
+                            className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors min-h-[44px]"
+                          >
+                            {t.imSafeBtn}
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'guide' && (
+              <div className="space-y-3.5">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  {t.guideTitle}
+                </h2>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { num: '131', label: 'SAMU' },
+                    { num: '132', label: 'Bomberos' },
+                    { num: '133', label: 'Carab.' },
+                  ].map((em) => (
+                    <button
+                      key={em.num}
+                      type="button"
+                      onClick={() => setDialNumber(em)}
+                      className="py-2 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold flex items-center justify-center gap-1 min-h-[40px]"
+                    >
+                      <Phone className="w-3 h-3 text-red-600" />
+                      <span className="font-mono">{em.num}</span>
+                    </button>
+                  ))}
+                </div>
+                <GuidePictograms
+                  language={language}
+                  certified={user.certified}
+                  onCertify={() => onUpdateUser({ certified: true })}
+                />
+              </div>
+            )}
+
+            {activeTab === 'report' && (
+              <div className="space-y-4">
+                {reportToast && (
+                  <div className="p-3 rounded-xl bg-[#113224] text-white text-xs font-medium">
+                    {reportToast}
+                  </div>
+                )}
+
+                {/* Citizen Georeferenced Smoke/Fire Report (HU-04) */}
+                <form
+                  onSubmit={handleSendCitizenReport}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {t.reportFormTitle}
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      {commune.coords}
+                    </span>
+                  </div>
+
+                  {/* Azimuth Compass Slider */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <Compass className="w-3.5 h-3.5 text-amber-600" />
+                        {t.azimuthLabel}
+                      </span>
+                      <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                        {azimuthDeg}°
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={359}
+                      value={azimuthDeg}
+                      onChange={(e) => setAzimuthDeg(Number(e.target.value))}
+                      className="w-full accent-amber-600"
+                    />
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    value={reportNote}
+                    onChange={(e) => setReportNote(e.target.value)}
+                    placeholder={
+                      language === 'es'
+                        ? 'Describe columna de humo o foco visible...'
+                        : 'Describe visible smoke plume or fire...'
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-amber-600"
+                  />
+
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setHasPhoto((v) => !v)}
+                      className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 min-h-[40px] ${
+                        hasPhoto
+                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                          : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{hasPhoto ? t.photoAttached : t.attachPhoto}</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{t.sendReport}</span>
+                  </button>
+                </form>
+
+                {/* HU-07: Bluetooth Mesh Offline Community Relay */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Radio className="w-4 h-4 text-sky-600" />
+                      <span>{t.meshTitle}</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {t.meshSubtitle}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onSendMesh('safe')}
+                      className="py-2 px-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-semibold min-h-[40px]"
+                    >
+                      {t.meshSafe}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSendMesh('blocked')}
+                      className="py-2 px-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold min-h-[40px]"
+                    >
+                      {t.meshBlocked}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSendMesh('help')}
+                      className="py-2 px-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-semibold min-h-[40px]"
+                    >
+                      {t.meshHelp}
+                    </button>
+                  </div>
+
+                  <div className="space-y-2 max-h-40 overflow-y-auto vida-scroll pt-1">
+                    {meshMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 text-xs space-y-0.5"
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                            {msg.sender} · {msg.sector}
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {msg.timestamp} · {msg.hops}h {msg.via}
+                          </span>
+                        </div>
+                        <p className="text-slate-700 dark:text-slate-300 font-medium">
+                          {language === 'es' ? msg.textEs : msg.textEn}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'settings' && (
+              <div className="space-y-3.5">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t.commune}
+                    </label>
+                    <select
+                      value={commune.key}
+                      onChange={(e) => {
+                        const c = e.target.value as CommuneId;
+                        onChangeCommune(c);
+                        onUpdateUser({ commune: c });
+                        setEscapeStepIdx(0);
+                        setArrivedSafe(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
+                    >
+                      {COMMUNE_LIST.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t.settingsLanguage}
+                    </span>
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                      {(['es', 'en'] as const).map((lng) => (
+                        <button
+                          key={lng}
+                          type="button"
+                          onClick={() => onChangeLanguage(lng)}
+                          className={`py-1.5 rounded-md text-xs font-semibold transition-colors min-h-[38px] ${
+                            language === lng
+                              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          {lng === 'es' ? 'Español' : 'English'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t.settingsTheme}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                      {(
+                        [
+                          { id: 'light', label: t.themeLight },
+                          { id: 'dark', label: t.themeDark },
+                          { id: 'system', label: t.themeSystem },
+                        ] as const
+                      ).map((th) => (
+                        <button
+                          key={th.id}
+                          type="button"
+                          onClick={() => onChangeTheme(th.id)}
+                          className={`py-1.5 rounded-md text-xs font-semibold transition-colors min-h-[38px] ${
+                            theme === th.id
+                              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          {th.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {t.settingsOfflineSim}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={offlineMode}
+                      onChange={onToggleOffline}
+                      className="w-4 h-4 rounded text-amber-600"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTutorialIdx(0);
+                    onUpdateUser({ tutorialCompleted: false });
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 min-h-[44px]"
+                >
+                  {t.replayTutorial}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="w-full py-2.5 px-3 rounded-xl border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[44px]"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{t.logout}</span>
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Bottom Tab Navigation (Only when authenticated & tutorial completed) */}
+      {user && user.tutorialCompleted && (
+        <nav
+          aria-label="Navegación móvil"
+          className="shrink-0 grid grid-cols-5 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md"
+        >
+          {(
+            [
+              { id: 'home', label: t.tabHome, Icon: Home },
+              { id: 'map', label: t.tabMap, Icon: MapIcon },
+              { id: 'guide', label: t.tabGuide, Icon: BookOpen },
+              { id: 'report', label: t.tabReport, Icon: Flame },
+              { id: 'settings', label: t.tabSettings, Icon: Settings },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`flex flex-col items-center justify-center py-2 min-h-[52px] transition-colors ${
+                  active
+                    ? 'text-[#113224] dark:text-emerald-400 font-bold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="text-[10px] mt-1 tracking-tight whitespace-nowrap">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* HU-02: Critical Level 3 Full-Screen Alert Overlay */}
+      {showCriticalOverlay && (
+        <div className="absolute inset-0 z-30 bg-[#B91C1C] text-white flex flex-col justify-between p-5">
+          <div className="space-y-4 pt-3 text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/15 mx-auto">
+              <Flame className="w-7 h-7 text-amber-300" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-2xl font-extrabold tracking-tight">{t.evacuateNow}</h2>
+              <p className="text-xs font-medium text-red-100">
+                {t.fireLevelIn} 3 {t.inCommune} {commune.name}
+                {offlineMode ? ' · Cell Broadcast (SAE)' : ''}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="rounded-xl bg-black/25 p-2.5">
+                <div className="text-sm font-bold font-mono tabular-nums">2,37 km</div>
+                <div className="text-[10px] text-red-100 mt-0.5">{t.distanceToFire}</div>
+              </div>
+              <div className="rounded-xl bg-black/25 p-2.5">
+                <div className="text-sm font-bold font-mono tabular-nums">35 min</div>
+                <div className="text-[10px] text-red-100 mt-0.5">{t.fireEta}</div>
+              </div>
+              <div className="rounded-xl bg-black/25 p-2.5">
+                <div className="text-sm font-bold font-mono tabular-nums">{alertSince}</div>
+                <div className="text-[10px] text-red-100 mt-0.5">{t.since}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pb-2">
+            <button
+              type="button"
+              onClick={() => {
+                onDismissAlert();
+                setActiveTab('map');
+              }}
+              className="w-full py-3 px-4 rounded-xl bg-white text-red-800 font-bold text-xs flex items-center justify-center gap-2 shadow-sm min-h-[44px]"
+            >
+              <MapIcon className="w-4 h-4" />
+              <span>{t.viewEscapeRoute}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDialNumber({ num: '132', label: 'Bomberos' })}
+              className="w-full py-3 px-4 rounded-xl bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-2 min-h-[44px]"
+            >
+              <Phone className="w-4 h-4 text-red-700" />
+              <span>{t.callFirefighters}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleSiren}
+              className="w-full py-2.5 px-4 rounded-xl bg-white/95 text-slate-900 font-semibold text-xs flex items-center justify-center gap-2 min-h-[42px]"
+            >
+              {sirenMuted ? <BellRing className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+              <span>{sirenMuted ? t.unmuteSiren : t.muteSiren}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onDismissAlert}
+              className="w-full py-2.5 px-4 rounded-xl bg-black/25 hover:bg-black/35 text-white font-semibold text-xs min-h-[42px]"
+            >
+              {t.understood}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Safe Dialer Modal */}
+      {dialNumber && (
+        <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+          <div className="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {language === 'es' ? 'Llamada de emergencia directa' : 'Direct emergency call'}
+            </div>
+            <div className="text-lg font-bold text-slate-900 dark:text-white font-mono">
+              {dialNumber.num} · {dialNumber.label}
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {language === 'es'
+                ? `Conectando con central ${dialNumber.label} (${commune.name}). Ubicación GPS lista para compartir.`
+                : `Connecting to ${dialNumber.label} dispatch (${commune.name}). GPS coordinates ready.`}
+            </p>
+            <div className="flex items-center gap-2">
+              <a
+                href={`tel:${dialNumber.num}`}
+                onClick={() => setDialNumber(null)}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700 text-white text-xs font-semibold text-center min-h-[42px] flex items-center justify-center"
+              >
+                {language === 'es' ? `Marcar ${dialNumber.num}` : `Dial ${dialNumber.num}`}
+              </a>
+              <button
+                type="button"
+                onClick={() => setDialNumber(null)}
+                className="py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold min-h-[42px]"
+              >
+                {language === 'es' ? 'Cerrar' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 py-4 sm:py-6">
+      <div
+        className={`flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 ${
+          phoneExpanded ? 'lg:justify-center' : ''
+        }`}
+      >
+        {/* Phone Device Frame (Full width on mobile, realistic smartphone frame on desktop) */}
+        <div
+          className={`relative w-full transition-all ${
+            phoneExpanded
+              ? 'max-w-[520px] h-[82vh]'
+              : 'max-w-[398px] h-[720px] sm:h-[750px]'
+          } rounded-[28px] sm:rounded-[36px] border-[6px] border-slate-900 dark:border-slate-700 bg-slate-900 shadow-2xl overflow-hidden flex flex-col shrink-0`}
+        >
+          {/* Smartphone speaker notch on desktop frame */}
+          <div className="hidden sm:flex items-center justify-center h-5 bg-slate-900 shrink-0">
+            <div className="w-20 h-1.5 rounded-full bg-slate-700" />
+          </div>
+          <div className="flex-1 min-h-0 overflow-hidden sm:rounded-b-[28px]">
+            {phoneScreenContent}
+          </div>
+        </div>
+
+        {/* Desktop Companion Context Panel (Synchronization & Simulation Controls) */}
+        <aside className="w-full max-w-[398px] lg:max-w-[420px] space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {language === 'es'
+                  ? 'Aplicación Móvil (Residente / Visitante)'
+                  : 'Mobile App (Resident / Visitor)'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPhoneExpanded((v) => !v)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                {phoneExpanded ? (
+                  <>
+                    <Minimize2 className="w-3.5 h-3.5" />
+                    <span>{language === 'es' ? 'Tamaño estándar' : 'Standard size'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="w-3.5 h-3.5" />
+                    <span>{language === 'es' ? 'Ampliar vista' : 'Expand view'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              {language === 'es'
+                ? 'Esta vista móvil comparte estado en tiempo real con la Vista Computador (NOC/SOC, Autoridad y Técnico). Cualquier reporte enviado aquí llega al operador, y cualquier alerta despachada en computador activa la sirena y ruta de escape en este teléfono.'
+                : 'This mobile view shares live state with the Computer View (NOC/SOC, Authority, and Technician). Reports sent here appear in the operator queue, and alerts dispatched on desktop trigger the siren and evacuation route on this phone.'}
+            </p>
+
+            <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                {language === 'es' ? 'Controles rápidos de demostración' : 'Quick demo controls'}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {alertLevel < 3 ? (
+                  <button
+                    type="button"
+                    onClick={onSimulateAlert}
+                    className="py-2.5 px-3 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold transition-colors min-h-[40px]"
+                  >
+                    {t.simulateAlert}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClearAlert}
+                    className="py-2.5 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors min-h-[40px]"
+                  >
+                    {t.stopAlert}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onToggleOffline}
+                  className="py-2.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors min-h-[40px]"
+                >
+                  {offlineMode
+                    ? language === 'es'
+                      ? 'Restaurar internet'
+                      : 'Restore internet'
+                    : language === 'es'
+                    ? 'Simular corte de internet'
+                    : 'Simulate outage'}
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-1">
+              <div className="flex justify-between">
+                <span>{language === 'es' ? 'Comuna activa' : 'Active commune'}</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{commune.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>{language === 'es' ? 'Reportes pendientes en NOC' : 'Pending NOC items'}</span>
+                <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {pendingItems.filter((i) => i.commune === commune.key && i.status === 'pending').length}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>{language === 'es' ? 'Mensajes Red Mesh' : 'Mesh messages'}</span>
+                <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {meshMessages.length}
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+};

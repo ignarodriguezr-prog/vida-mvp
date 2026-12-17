@@ -1,0 +1,6 @@
+{
+  "name": "V.I.D.A. — Vigilancia Inteligente y Detección Automática",
+  "description": "Plataforma multiplataforma de alerta temprana, evacuación offline y monitoreo NOC/SOC ante incendios forestales en Chile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
