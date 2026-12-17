@@ -257,7 +257,7 @@ export default function App() {
   }, [alertLevel, sirenMuted, alertDismissed, viewMode, user]);
 
   const nowTime = () =>
-    new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
 
   const appendAudit = (
     actor: string,
