@@ -46,6 +46,8 @@ import {
 } from '../domain/registration';
 import { GuidePictograms } from './GuidePictograms';
 import { RoleActionsCard } from './RoleActionsCard';
+import { AcceptanceChecklist } from './AcceptanceChecklist';
+import { DemoEvent, DemoProgress } from '../domain/acceptance';
 import { canDo, ROLE_LABEL } from '../domain/roles';
 import {
   isRule303030,
@@ -86,6 +88,9 @@ interface PhoneViewProps {
   onSendMesh: (statusType: 'safe' | 'blocked' | 'help', customText?: string) => void;
   onSimulateAlert: () => void;
   onClearAlert: () => void;
+  demoProgress: DemoProgress;
+  onDemoEvent: (event: DemoEvent) => void;
+  onResetDemo: () => void;
 }
 
 export const PhoneView: React.FC<PhoneViewProps> = ({
@@ -118,6 +123,9 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
   onSendMesh,
   onSimulateAlert,
   onClearAlert,
+  demoProgress,
+  onDemoEvent,
+  onResetDemo,
 }) => {
   const t = TRANSLATIONS[language];
   const [activeTab, setActiveTab] = useState<PhoneTab>('home');
@@ -154,6 +162,18 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
 
   // Emergency call dialer modal
   const [dialNumber, setDialNumber] = useState<{ num: string; label: string } | null>(null);
+
+  // Navegación y llamadas registran eventos para el panel de criterios de aceptación
+  const goTab = (tab: PhoneTab) => {
+    setActiveTab(tab);
+    if (tab === 'map') onDemoEvent('route_viewed');
+    if (tab === 'guide') onDemoEvent('guide_opened');
+  };
+  const openDialer = (em: { num: string; label: string }) => {
+    setDialNumber(em);
+    onDemoEvent('emergency_call');
+    if (em.num === '130' && user && !canDo(user.role, 'report_smoke')) onDemoEvent('phone_report');
+  };
 
   const is303030 = isRule303030(commune.weather);
 
@@ -606,7 +626,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => (alertLevel === 3 ? onReopenAlert() : setActiveTab('map'))}
+                        onClick={() => (alertLevel === 3 ? onReopenAlert() : goTab('map'))}
                         className="shrink-0 px-2.5 py-1 rounded bg-white text-red-700 text-[11px] font-bold"
                       >
                         {language === 'es' ? 'Ver' : 'View'}
@@ -617,7 +637,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                   {canDo(user.role, 'report_smoke') ? (
                     <button
                       type="button"
-                      onClick={() => setActiveTab('report')}
+                      onClick={() => goTab('report')}
                       className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
                     >
                       <Flame className="w-4 h-4" />
@@ -626,7 +646,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setDialNumber({ num: '130', label: 'CONAF' })}
+                      onClick={() => openDialer({ num: '130', label: 'CONAF' })}
                       className="w-full py-2.5 px-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
                     >
                       <Phone className="w-4 h-4" />
@@ -780,7 +800,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                       <button
                         key={em.num}
                         type="button"
-                        onClick={() => setDialNumber(em)}
+                        onClick={() => openDialer(em)}
                         className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors min-h-[42px]"
                       >
                         <Phone className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
@@ -887,7 +907,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                             type="button"
                             onClick={() => {
                               setArrivedSafe(true);
-                              onSendMesh('safe');
+                              onDemoEvent('safe_confirmed');
                             }}
                             className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors min-h-[44px]"
                           >
@@ -915,7 +935,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                     <button
                       key={em.num}
                       type="button"
-                      onClick={() => setDialNumber(em)}
+                      onClick={() => openDialer(em)}
                       className="py-2 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold flex items-center justify-center gap-1 min-h-[40px]"
                     >
                       <Phone className="w-3 h-3 text-red-600" />
@@ -1088,6 +1108,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
                         const c = e.target.value as CommuneId;
                         onChangeCommune(c);
                         onUpdateUser({ commune: c });
+                        onDemoEvent('commune_changed');
                         setEscapeStepIdx(0);
                         setArrivedSafe(false);
                       }}
@@ -1211,7 +1232,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveTab(id)}
+                onClick={() => goTab(id)}
                 className={`flex flex-col items-center justify-center py-2 min-h-[52px] transition-colors ${
                   active
                     ? 'text-[#113224] dark:text-emerald-400 font-bold'
@@ -1262,7 +1283,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               type="button"
               onClick={() => {
                 onDismissAlert();
-                setActiveTab('map');
+                goTab('map');
               }}
               className="w-full py-3 px-4 rounded-xl bg-white text-red-800 font-bold text-xs flex items-center justify-center gap-2 shadow-sm min-h-[44px]"
             >
@@ -1271,7 +1292,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setDialNumber({ num: '132', label: 'Bomberos' })}
+              onClick={() => openDialer({ num: '132', label: 'Bomberos' })}
               className="w-full py-3 px-4 rounded-xl bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-2 min-h-[44px]"
             >
               <Phone className="w-4 h-4 text-red-700" />
@@ -1449,6 +1470,8 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
               </div>
             </div>
           </div>
+
+          <AcceptanceChecklist progress={demoProgress} language={language} onReset={onResetDemo} />
         </aside>
       </div>
     </div>

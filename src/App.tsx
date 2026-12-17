@@ -23,6 +23,8 @@ import {
 import { sirenEngine } from './utils/audio';
 import { buildCitizenReport, shouldPlaySiren } from './domain/emergency';
 import { canDo } from './domain/roles';
+import { DemoEvent, DemoProgress, EMPTY_PROGRESS, recordEvent } from './domain/acceptance';
+import { shouldShowCriticalAlert } from './domain/emergency';
 
 const STORAGE_KEY_USER = 'vida_citizen_profile_v1';
 
@@ -158,6 +160,20 @@ export default function App() {
   const [meshMessages, setMeshMessages] = useState<MeshMessage[]>(INITIAL_MESH);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>(INITIAL_AUDIT);
 
+  const [demoProgress, setDemoProgress] = useState<DemoProgress>(EMPTY_PROGRESS);
+  const markDemo = (event: DemoEvent, role = user?.role) => {
+    if (!role) return;
+    setDemoProgress((p) => recordEvent(p, role, event));
+  };
+  const changeLanguage = (lang: Language) => {
+    setLanguage(lang);
+    markDemo('language_changed');
+  };
+  const changeTheme = (mode: ThemeMode) => {
+    setTheme(mode);
+    markDemo('theme_changed');
+  };
+
   const t = TRANSLATIONS[language];
   const currentCommune = communesState[communeId];
 
@@ -220,6 +236,13 @@ export default function App() {
     }, 3000);
     return () => window.clearInterval(interval);
   }, [alertLevel, communeId]);
+
+  // HU-02: registra que el perfil actual recibió la alerta crítica
+  useEffect(() => {
+    if (viewMode === 'phone' && user && shouldShowCriticalAlert(user, alertLevel, alertDismissed)) {
+      setDemoProgress((p) => recordEvent(p, user.role, 'alert_received'));
+    }
+  }, [viewMode, user, alertLevel, alertDismissed]);
 
   // Manage siren audio lifecycle cleanly
   useEffect(() => {
@@ -321,6 +344,7 @@ export default function App() {
       time: nowTime(),
     });
     setPendingItems((prev) => [newItem, ...prev]);
+    markDemo('report_sent');
     appendAudit(
       user?.name ?? 'Ciudadano',
       `Reporte ciudadano enviado (azimut ${azimuthDeg}°${hasPhoto ? ', con foto' : ''}).`,
@@ -496,7 +520,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setLanguage((l) => (l === 'es' ? 'en' : 'es'))}
+              onClick={() => changeLanguage(language === 'es' ? 'en' : 'es')}
               className="hidden sm:inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
               aria-label="Cambiar idioma"
             >
@@ -505,7 +529,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setTheme(effectiveIsDark ? 'light' : 'dark')}
+              onClick={() => changeTheme(effectiveIsDark ? 'light' : 'dark')}
               className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
               aria-label="Alternar tema claro/oscuro"
             >
@@ -541,14 +565,19 @@ export default function App() {
         {viewMode === 'phone' ? (
           <PhoneView
             user={user}
-            onLogin={(profile) => setUser(profile)}
+            onLogin={(profile) => {
+              setUser(profile);
+              markDemo('registered', profile.role);
+              if (profile.tutorialCompleted) markDemo('tutorial_done', profile.role);
+            }}
             onLogout={() => {
               sirenEngine.stop();
               setUser(null);
             }}
-            onUpdateUser={(patch) =>
-              setUser((prev) => (prev ? { ...prev, ...patch } : prev))
-            }
+            onUpdateUser={(patch) => {
+              setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+              if (patch.tutorialCompleted) markDemo('tutorial_done');
+            }}
             commune={currentCommune}
             towers={currentCommune.towers}
             alertLevel={alertLevel}
@@ -558,13 +587,16 @@ export default function App() {
             onDismissAlert={() => setAlertDismissed(true)}
             onReopenAlert={() => setAlertDismissed(false)}
             sirenMuted={sirenMuted}
-            onToggleSiren={() => setSirenMuted((m) => !m)}
+            onToggleSiren={() => {
+              if (!sirenMuted) markDemo('siren_muted');
+              setSirenMuted((m) => !m);
+            }}
             offlineMode={offlineMode}
             onToggleOffline={() => setOfflineMode((o) => !o)}
             language={language}
-            onChangeLanguage={setLanguage}
+            onChangeLanguage={changeLanguage}
             theme={theme}
-            onChangeTheme={setTheme}
+            onChangeTheme={changeTheme}
             onChangeCommune={setCommuneId}
             layers={layers}
             onToggleLayer={handleToggleLayer}
@@ -574,6 +606,9 @@ export default function App() {
             onSendMesh={handleSendMesh}
             onSimulateAlert={() => triggerAlert(3, 'Simulador Móvil')}
             onClearAlert={() => clearAlert('Simulador Móvil')}
+            demoProgress={demoProgress}
+            onDemoEvent={(e) => markDemo(e)}
+            onResetDemo={() => setDemoProgress(EMPTY_PROGRESS)}
           />
         ) : (
           <ComputerView

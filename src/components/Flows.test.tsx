@@ -65,3 +65,20 @@ describe('Flujos del Sprint 1 en la interfaz', () => {
     expect(screen.getByTestId('role-badge')).toHaveTextContent('Resident');
   });
 });
+
+describe('Panel de verificación durante la demo', () => {
+  it('se marca solo al usar la app con el perfil visitante', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('0/24');
+
+    await user.click(screen.getByRole('button', { name: 'Demo Visitante' }));
+    await user.click(screen.getByRole('button', { name: /Avisa al 130 CONAF/ }));
+
+    const panel = screen.getByTestId('acceptance-checklist');
+    // registro + tutorial + llamada de emergencia + aviso por teléfono
+    expect(screen.getByTestId('acceptance-score')).toHaveTextContent('4/24');
+    expect(within(panel).getAllByLabelText('visitor ok')).toHaveLength(4);
+    expect(within(panel).queryAllByLabelText('resident ok')).toHaveLength(0);
+  });
+});

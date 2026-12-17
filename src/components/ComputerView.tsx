@@ -147,6 +147,16 @@ export const ComputerView: React.FC<ComputerViewProps> = ({
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+      {/* Alcance: los perfiles institucionales no forman parte del Sprint 1 */}
+      <div
+        data-testid="sprint2-notice"
+        className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-2.5 text-xs text-slate-600 dark:text-slate-400"
+      >
+        <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">HU-08 · Sprint 2 · </span>
+        {language === 'es'
+          ? 'Vista previa de los perfiles institucionales (operador, autoridad y técnico). No forma parte del MVP del Sprint 1, que cubre a residentes y visitantes (HU-01 a HU-06).'
+          : 'Preview of institutional profiles (operator, authority and technician). Not part of the Sprint 1 MVP, which covers residents and visitors (HU-01 to HU-06).'}
+      </div>
       {/* Institutional Role Switcher & Commune Selector Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-200/75 dark:bg-slate-800/90 w-fit">
