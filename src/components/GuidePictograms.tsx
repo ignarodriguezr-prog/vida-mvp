@@ -8,7 +8,7 @@ interface GuidePictogramsProps {
   onCertify: () => void;
 }
 
-const PHASES = [
+export const PHASES = [
   {
     id: 'before',
     titleEs: '1. Antes del incendio (Prevención)',
