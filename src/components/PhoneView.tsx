@@ -47,6 +47,12 @@ import {
 import { GuidePictograms } from './GuidePictograms';
 import { RoleActionsCard } from './RoleActionsCard';
 import { canDo, ROLE_LABEL } from '../domain/roles';
+import {
+  isRule303030,
+  remainingMeters as calcRemainingMeters,
+  shouldShowCriticalAlert,
+  vehicleEtaMinutes,
+} from '../domain/emergency';
 
 type PhoneTab = 'home' | 'map' | 'guide' | 'report' | 'settings';
 
@@ -149,10 +155,7 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
   // Emergency call dialer modal
   const [dialNumber, setDialNumber] = useState<{ num: string; label: string } | null>(null);
 
-  const is303030 =
-    commune.weather.tempC >= 30 &&
-    commune.weather.humidityPct <= 30 &&
-    commune.weather.windKmh >= 30;
+  const is303030 = isRule303030(commune.weather);
 
   const handleAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -225,12 +228,10 @@ export const PhoneView: React.FC<PhoneViewProps> = ({
     window.setTimeout(() => setReportToast(''), 4500);
   };
 
-  const remainingMeters = commune.escapeSteps
-    .slice(escapeStepIdx)
-    .reduce((acc, s) => acc + s.distanceMeters, 0);
-  const vehicleEtaMin = Math.max(2, Math.ceil(remainingMeters / 380));
+  const remainingMeters = calcRemainingMeters(commune.escapeSteps, escapeStepIdx);
+  const vehicleEtaMin = vehicleEtaMinutes(remainingMeters);
 
-  const showCriticalOverlay = Boolean(user && user.tutorialCompleted && alertLevel === 3 && !alertDismissed);
+  const showCriticalOverlay = shouldShowCriticalAlert(user, alertLevel, alertDismissed);
 
   const TUTORIAL_SLIDES = [
     {

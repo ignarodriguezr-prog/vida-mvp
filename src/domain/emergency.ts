@@ -1,0 +1,105 @@
+import {
+  AlertLevel,
+  CommuneData,
+  EscapeStep,
+  PendingValidationItem,
+  UserProfile,
+} from '../types/vida';
+
+/**
+ * Lógica de emergencia del Sprint 1, separada de la interfaz:
+ * HU-02 (alerta crítica), HU-03 (ruta de escape), HU-04 (reporte ciudadano)
+ * y HU-05 (números de emergencia).
+ */
+
+// ---------- HU-02 · Alerta crítica ----------
+
+/** La pantalla roja solo aparece con nivel 3, sesión iniciada y tutorial completo. */
+export function shouldShowCriticalAlert(
+  user: UserProfile | null,
+  level: AlertLevel,
+  dismissed: boolean
+): boolean {
+  return Boolean(user && user.tutorialCompleted && level === 3 && !dismissed);
+}
+
+/** La sirena suena en la misma condición, salvo que la persona la silencie. */
+export function shouldPlaySiren(
+  user: UserProfile | null,
+  level: AlertLevel,
+  dismissed: boolean,
+  muted: boolean
+): boolean {
+  return shouldShowCriticalAlert(user, level, dismissed) && !muted;
+}
+
+/** Regla 30-30-30: temperatura ≥ 30 °C, humedad ≤ 30 % y viento ≥ 30 km/h. */
+export function isRule303030(weather: CommuneData['weather']): boolean {
+  return weather.tempC >= 30 && weather.humidityPct <= 30 && weather.windKmh >= 30;
+}
+
+// ---------- HU-03 · Ruta de escape ----------
+
+/** Metros que faltan desde el paso actual hasta la zona segura. */
+export function remainingMeters(steps: EscapeStep[], currentStep: number): number {
+  return steps.slice(Math.max(0, currentStep)).reduce((acc, s) => acc + s.distanceMeters, 0);
+}
+
+/** Velocidad media de evacuación en vehículo en zona urbana congestionada (m/min). */
+export const EVACUATION_SPEED_M_PER_MIN = 380;
+
+/** Minutos estimados en vehículo (mínimo 2 min). */
+export function vehicleEtaMinutes(meters: number): number {
+  return Math.max(2, Math.ceil(meters / EVACUATION_SPEED_M_PER_MIN));
+}
+
+/** ¿Llegó al último paso de la ruta? Entonces puede marcar "Estoy a salvo". */
+export function isLastStep(steps: EscapeStep[], currentStep: number): boolean {
+  return currentStep >= steps.length - 1;
+}
+
+// ---------- HU-04 · Reporte ciudadano ----------
+
+export function normalizeAzimuth(deg: number): number {
+  return ((Math.round(deg) % 360) + 360) % 360;
+}
+
+export function buildCitizenReport(params: {
+  user: UserProfile;
+  commune: CommuneData;
+  azimuthDeg: number;
+  note: string;
+  hasPhoto: boolean;
+  time: string;
+  id?: string;
+}): PendingValidationItem {
+  const { user, commune, note, hasPhoto, time } = params;
+  const azimuthDeg = normalizeAzimuth(params.azimuthDeg);
+  const text = note.trim() || `Columna de humo visible hacia azimut ${azimuthDeg}°`;
+  return {
+    id: params.id ?? `rep-${Date.now()}`,
+    commune: commune.key,
+    type: 'citizen',
+    titleEs: `Reporte de Humo · ${user.name} · ${commune.name}`,
+    titleEn: `Smoke Report · ${user.name} · ${commune.name}`,
+    detailEs: text,
+    detailEn: text,
+    coords: commune.coords,
+    azimuthDeg,
+    suggestedLevel: 2,
+    timestamp: time,
+    status: 'pending',
+    x: commune.userPosition.x,
+    y: commune.userPosition.y,
+    hasPhoto,
+  };
+}
+
+// ---------- HU-05 · Números de emergencia en Chile ----------
+
+export const EMERGENCY_NUMBERS = [
+  { num: '130', es: 'CONAF', en: 'CONAF' },
+  { num: '131', es: 'SAMU', en: 'Ambulance' },
+  { num: '132', es: 'Bomberos', en: 'Fire Dept' },
+  { num: '133', es: 'Carabineros', en: 'Police' },
+] as const;

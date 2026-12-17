@@ -21,6 +21,8 @@ import {
   ViewMode,
 } from './types/vida';
 import { sirenEngine } from './utils/audio';
+import { buildCitizenReport, shouldPlaySiren } from './domain/emergency';
+import { canDo } from './domain/roles';
 
 const STORAGE_KEY_USER = 'vida_citizen_profile_v1';
 
@@ -221,7 +223,7 @@ export default function App() {
 
   // Manage siren audio lifecycle cleanly
   useEffect(() => {
-    if (alertLevel === 3 && !sirenMuted && !alertDismissed && viewMode === 'phone' && user?.tutorialCompleted) {
+    if (viewMode === 'phone' && shouldPlaySiren(user, alertLevel, alertDismissed, sirenMuted)) {
       sirenEngine.start();
     } else {
       sirenEngine.stop();
@@ -229,7 +231,7 @@ export default function App() {
     return () => {
       sirenEngine.stop();
     };
-  }, [alertLevel, sirenMuted, alertDismissed, viewMode, user?.tutorialCompleted]);
+  }, [alertLevel, sirenMuted, alertDismissed, viewMode, user]);
 
   const nowTime = () =>
     new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
@@ -309,24 +311,15 @@ export default function App() {
   };
 
   const handleSubmitCitizenReport = (azimuthDeg: number, note: string, hasPhoto: boolean) => {
-    const time = nowTime();
-    const newItem: PendingValidationItem = {
-      id: `rep-${Date.now()}`,
-      commune: communeId,
-      type: 'citizen',
-      titleEs: `Reporte de Humo · ${user?.name ?? 'Ciudadano'} · ${currentCommune.name}`,
-      titleEn: `Smoke Report · ${user?.name ?? 'Citizen'} · ${currentCommune.name}`,
-      detailEs: note,
-      detailEn: note,
-      coords: currentCommune.coords,
+    if (!user || !canDo(user.role, 'report_smoke')) return; // HU-04: solo residentes
+    const newItem = buildCitizenReport({
+      user,
+      commune: currentCommune,
       azimuthDeg,
-      suggestedLevel: 2,
-      timestamp: time,
-      status: 'pending',
-      x: currentCommune.userPosition.x,
-      y: currentCommune.userPosition.y,
+      note,
       hasPhoto,
-    };
+      time: nowTime(),
+    });
     setPendingItems((prev) => [newItem, ...prev]);
     appendAudit(
       user?.name ?? 'Ciudadano',
